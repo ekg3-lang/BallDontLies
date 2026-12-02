@@ -4,10 +4,10 @@ import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
 
-export default defineConfig(() => { 
+export default defineConfig(() => {
   return {
     base: '/BallDontLies/',
-    plugins: [react(), tailwindcss()],
+    plugins: [
       react(),
       tailwindcss(),
       // Copies src/assets into dist/ so root-relative URLs like
