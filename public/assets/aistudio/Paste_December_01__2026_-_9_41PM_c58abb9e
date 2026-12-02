@@ -1,0 +1,2881 @@
+#!/usr/bin/env bash
+# ============================================
+# Ball Don't Lie — Full Project Setup Script
+# Run: chmod +x setup.sh && ./setup.sh
+# ============================================
+
+set -e
+
+PROJECT="ball-dont-lie"
+
+echo "🏀 Ball Don't Lie — Setting up project..."
+echo "==========================================="
+
+# Create project root
+mkdir -p "$PROJECT"
+cd "$PROJECT"
+
+# ============================================
+# Create directory structure
+# ============================================
+echo "📁 Creating directory structure..."
+
+mkdir -p supabase/migrations
+mkdir -p src/app/create
+mkdir -p src/app/arena/\[arenaId\]/admin/\[adminToken\]
+mkdir -p src/app/arena/\[arenaId\]/player/\[participantId\]
+mkdir -p src/app/api/arenas/\[arenaId\]/validate-admin
+mkdir -p src/app/api/arenas/\[arenaId\]/participants/\[participantId\]
+mkdir -p src/app/api/arenas/\[arenaId\]/seasons/\[seasonId\]
+mkdir -p src/app/api/arenas/\[arenaId\]/matches/\[matchId\]
+mkdir -p src/app/api/arenas/\[arenaId\]/factors
+mkdir -p src/components/providers
+mkdir -p src/components/layout
+mkdir -p src/components/ui
+mkdir -p src/components/create
+mkdir -p src/components/arena
+mkdir -p src/components/admin
+mkdir -p src/components/extras
+mkdir -p src/hooks
+mkdir -p src/lib/supabase
+mkdir -p src/lib/api
+mkdir -p src/stores
+mkdir -p src/types
+
+# ============================================
+# package.json
+# ============================================
+echo "📦 Creating package.json..."
+
+cat > package.json << 'ENDOFFILE'
+{
+  "name": "ball-dont-lie",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint"
+  },
+  "dependencies": {
+    "next": "14.2.21",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "@supabase/supabase-js": "^2.47.12",
+    "@supabase/ssr": "^0.5.2",
+    "framer-motion": "^11.15.0",
+    "recharts": "^2.15.0",
+    "canvas-confetti": "^1.9.3",
+    "qrcode": "^1.5.4",
+    "html-to-image": "^1.11.11",
+    "@hello-pangea/dnd": "^17.0.0",
+    "date-fns": "^4.1.0",
+    "uuid": "^11.0.3",
+    "clsx": "^2.1.1",
+    "tailwind-merge": "^2.6.0",
+    "lucide-react": "^0.468.0",
+    "sonner": "^1.7.1",
+    "zustand": "^5.0.2"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.2",
+    "@types/node": "^22.10.2",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@types/uuid": "^10.0.0",
+    "@types/qrcode": "^1.5.5",
+    "@types/canvas-confetti": "^1.6.4",
+    "tailwindcss": "^3.4.17",
+    "postcss": "^8.4.49",
+    "autoprefixer": "^10.4.20",
+    "eslint": "^8.57.1",
+    "eslint-config-next": "14.2.21"
+  }
+}
+ENDOFFILE
+
+# ============================================
+# tsconfig.json
+# ============================================
+echo "⚙️  Creating tsconfig.json..."
+
+cat > tsconfig.json << 'ENDOFFILE'
+{
+  "compilerOptions": {
+    "target": "es5",
+    "lib": ["dom", "dom.iterable", "esnext"],
+    "allowJs": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "noEmit": true,
+    "esModuleInterop": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "jsx": "preserve",
+    "incremental": true,
+    "plugins": [{ "name": "next" }],
+    "paths": {
+      "@/*": ["./src/*"]
+    }
+  },
+  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],
+  "exclude": ["node_modules"]
+}
+ENDOFFILE
+
+# ============================================
+# next.config.js
+# ============================================
+cat > next.config.js << 'ENDOFFILE'
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  reactStrictMode: true,
+  images: {
+    domains: [],
+  },
+  async headers() {
+    return [
+      {
+        source: '/api/:path*',
+        headers: [
+          { key: 'Access-Control-Allow-Origin', value: '*' },
+          { key: 'Access-Control-Allow-Methods', value: 'GET,POST,PUT,DELETE,OPTIONS' },
+          { key: 'Access-Control-Allow-Headers', value: 'Content-Type, Authorization' },
+        ],
+      },
+    ];
+  },
+};
+
+module.exports = nextConfig;
+ENDOFFILE
+
+# ============================================
+# postcss.config.js
+# ============================================
+cat > postcss.config.js << 'ENDOFFILE'
+module.exports = {
+  plugins: {
+    tailwindcss: {},
+    autoprefixer: {},
+  },
+};
+ENDOFFILE
+
+# ============================================
+# tailwind.config.ts
+# ============================================
+cat > tailwind.config.ts << 'ENDOFFILE'
+import type { Config } from 'tailwindcss';
+
+const config: Config = {
+  content: [
+    './src/pages/**/*.{js,ts,jsx,tsx,mdx}',
+    './src/components/**/*.{js,ts,jsx,tsx,mdx}',
+    './src/app/**/*.{js,ts,jsx,tsx,mdx}',
+  ],
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        ocean: {
+          50: '#f0f9ff', 100: '#e0f2fe', 200: '#bae6fd', 300: '#7dd3fc',
+          400: '#38bdf8', 500: '#0EA5E9', 600: '#0284c7', 700: '#0369a1',
+          800: '#075985', 900: '#0c4a6e',
+        },
+        sand: {
+          50: '#FFFBF5', 100: '#FFF7ED', 200: '#F5E6D3', 300: '#E8D5B8',
+          400: '#D4B896', 500: '#C4A67A', 600: '#A8895E', 700: '#8C6D45',
+          800: '#6B5234', 900: '#4A3825',
+        },
+        sunset: {
+          50: '#fff7ed', 100: '#ffedd5', 200: '#fed7aa', 300: '#fdba74',
+          400: '#fb923c', 500: '#F97316', 600: '#ea580c', 700: '#c2410c',
+          800: '#9a3412', 900: '#7c2d12',
+        },
+        navy: {
+          50: '#e8eef5', 100: '#c5d4e8', 200: '#9db5d6', 300: '#7496c4',
+          400: '#4d78b0', 500: '#2d5f9e', 600: '#1E3A5F', 700: '#192f4d',
+          800: '#14253c', 900: '#0f1b2b',
+        },
+        twilight: {
+          purple: '#7C3AED', pink: '#EC4899', coral: '#F97316', deepblue: '#1E3A5F',
+        },
+      },
+      fontFamily: {
+        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+        display: ['Inter', 'system-ui', 'sans-serif'],
+      },
+      animation: {
+        'wave': 'wave 8s ease-in-out infinite',
+        'wave-slow': 'wave 12s ease-in-out infinite',
+        'wave-slower': 'wave 16s ease-in-out infinite',
+        'float': 'float 6s ease-in-out infinite',
+        'fade-in': 'fadeIn 0.5s ease-out',
+        'fade-in-up': 'fadeInUp 0.6s ease-out',
+        'slide-in-right': 'slideInRight 0.4s ease-out',
+        'slide-in-left': 'slideInLeft 0.4s ease-out',
+        'spin-slow': 'spin 3s linear infinite',
+        'bounce-subtle': 'bounceSubtle 2s ease-in-out infinite',
+        'ripple': 'ripple 1.5s ease-out infinite',
+        'shimmer': 'shimmer 2s ease-in-out infinite',
+      },
+      keyframes: {
+        wave: {
+          '0%, 100%': { transform: 'translateX(0) translateY(0)' },
+          '25%': { transform: 'translateX(-5px) translateY(-3px)' },
+          '50%': { transform: 'translateX(0) translateY(-5px)' },
+          '75%': { transform: 'translateX(5px) translateY(-3px)' },
+        },
+        float: {
+          '0%, 100%': { transform: 'translateY(0px)' },
+          '50%': { transform: 'translateY(-10px)' },
+        },
+        fadeIn: {
+          '0%': { opacity: '0' },
+          '100%': { opacity: '1' },
+        },
+        fadeInUp: {
+          '0%': { opacity: '0', transform: 'translateY(20px)' },
+          '100%': { opacity: '1', transform: 'translateY(0)' },
+        },
+        slideInRight: {
+          '0%': { opacity: '0', transform: 'translateX(30px)' },
+          '100%': { opacity: '1', transform: 'translateX(0)' },
+        },
+        slideInLeft: {
+          '0%': { opacity: '0', transform: 'translateX(-30px)' },
+          '100%': { opacity: '1', transform: 'translateX(0)' },
+        },
+        bounceSubtle: {
+          '0%, 100%': { transform: 'translateY(0)' },
+          '50%': { transform: 'translateY(-5px)' },
+        },
+        ripple: {
+          '0%': { transform: 'scale(0.8)', opacity: '1' },
+          '100%': { transform: 'scale(2.4)', opacity: '0' },
+        },
+        shimmer: {
+          '0%': { backgroundPosition: '-200% 0' },
+          '100%': { backgroundPosition: '200% 0' },
+        },
+      },
+    },
+  },
+  plugins: [],
+};
+
+export default config;
+ENDOFFILE
+
+# ============================================
+# .env.local (template)
+# ============================================
+cat > .env.local << 'ENDOFFILE'
+NEXT_PUBLIC_SUPABASE_URL=your_supabase_url_here
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key_here
+SUPABASE_SERVICE_ROLE_KEY=your_service_role_key_here
+NEXT_PUBLIC_BASE_URL=http://localhost:3000
+ENDOFFILE
+
+cat > .env.example << 'ENDOFFILE'
+NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJ...
+SUPABASE_SERVICE_ROLE_KEY=eyJ...
+NEXT_PUBLIC_BASE_URL=http://localhost:3000
+ENDOFFILE
+
+# ============================================
+# .gitignore
+# ============================================
+cat > .gitignore << 'ENDOFFILE'
+/node_modules
+/.pnp
+.pnp.js
+/coverage
+/.next/
+/out/
+/build
+.DS_Store
+*.pem
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.env*.local
+.vercel
+*.tsbuildinfo
+next-env.d.ts
+ENDOFFILE
+
+# ============================================
+# vercel.json
+# ============================================
+cat > vercel.json << 'ENDOFFILE'
+{
+  "framework": "nextjs",
+  "buildCommand": "npm run build",
+  "installCommand": "npm install",
+  "regions": ["iad1"]
+}
+ENDOFFILE
+
+# ============================================
+# DATABASE MIGRATION
+# ============================================
+echo "🗄️  Creating database migration..."
+
+cat > supabase/migrations/001_initial_schema.sql << 'ENDOFFILE'
+CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+
+CREATE TYPE arena_mode AS ENUM (
+  'individual_performance', 'team_vs_team', 'individual_random_teams'
+);
+CREATE TYPE season_format AS ENUM (
+  'single_elimination', 'double_elimination', 'round_robin', 'free_play', 'custom'
+);
+CREATE TYPE participant_type AS ENUM ('player', 'team');
+CREATE TYPE match_status AS ENUM ('scheduled', 'completed', 'cancelled');
+CREATE TYPE match_winner AS ENUM ('team1', 'team2', 'tie');
+CREATE TYPE team_side AS ENUM ('team1', 'team2');
+CREATE TYPE factor_input_type AS ENUM ('number', 'percentage', 'multiplier');
+CREATE TYPE elo_change_reason AS ENUM ('match', 'decay', 'season_reset', 'manual');
+
+CREATE TABLE arenas (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  admin_token UUID UNIQUE NOT NULL DEFAULT uuid_generate_v4(),
+  name TEXT NOT NULL,
+  description TEXT,
+  mode arena_mode NOT NULL,
+  k_factor INTEGER NOT NULL DEFAULT 32,
+  provisional_period INTEGER NOT NULL DEFAULT 5,
+  elo_decay_enabled BOOLEAN NOT NULL DEFAULT FALSE,
+  elo_decay_rate INTEGER,
+  elo_decay_threshold_days INTEGER,
+  match_value_weighting_enabled BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX idx_arenas_admin_token ON arenas(admin_token);
+
+CREATE TABLE seasons (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  arena_id UUID NOT NULL REFERENCES arenas(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  start_date DATE NOT NULL DEFAULT CURRENT_DATE,
+  end_date DATE,
+  format season_format NOT NULL DEFAULT 'free_play',
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX idx_seasons_arena_id ON seasons(arena_id);
+CREATE INDEX idx_seasons_active ON seasons(arena_id, is_active);
+
+CREATE TABLE participants (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  arena_id UUID NOT NULL REFERENCES arenas(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  type participant_type NOT NULL DEFAULT 'player',
+  current_elo INTEGER NOT NULL DEFAULT 1000,
+  matches_played INTEGER NOT NULL DEFAULT 0,
+  wins INTEGER NOT NULL DEFAULT 0,
+  losses INTEGER NOT NULL DEFAULT 0,
+  ties INTEGER NOT NULL DEFAULT 0,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX idx_participants_arena_id ON participants(arena_id);
+CREATE INDEX idx_participants_elo ON participants(arena_id, current_elo DESC);
+
+CREATE TABLE team_rosters (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  team_id UUID NOT NULL REFERENCES participants(id) ON DELETE CASCADE,
+  player_name TEXT NOT NULL
+);
+CREATE INDEX idx_team_rosters_team_id ON team_rosters(team_id);
+
+CREATE TABLE rating_factors (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  arena_id UUID NOT NULL REFERENCES arenas(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  weight DECIMAL(5,4) NOT NULL DEFAULT 0.0,
+  input_type factor_input_type NOT NULL DEFAULT 'number',
+  sort_order INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX idx_rating_factors_arena_id ON rating_factors(arena_id);
+
+CREATE TABLE matches (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  season_id UUID NOT NULL REFERENCES seasons(id) ON DELETE CASCADE,
+  arena_id UUID NOT NULL REFERENCES arenas(id) ON DELETE CASCADE,
+  match_date TIMESTAMPTZ DEFAULT NOW(),
+  status match_status NOT NULL DEFAULT 'scheduled',
+  score_team1 INTEGER,
+  score_team2 INTEGER,
+  winner match_winner,
+  match_weight DECIMAL(3,1) NOT NULL DEFAULT 1.0,
+  bracket_round INTEGER,
+  bracket_position INTEGER,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX idx_matches_season_id ON matches(season_id);
+CREATE INDEX idx_matches_arena_id ON matches(arena_id);
+CREATE INDEX idx_matches_status ON matches(arena_id, status);
+CREATE INDEX idx_matches_bracket ON matches(season_id, bracket_round, bracket_position);
+
+CREATE TABLE match_participants (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  match_id UUID NOT NULL REFERENCES matches(id) ON DELETE CASCADE,
+  participant_id UUID NOT NULL REFERENCES participants(id) ON DELETE CASCADE,
+  team_side team_side NOT NULL,
+  elo_before INTEGER NOT NULL DEFAULT 1000,
+  elo_after INTEGER NOT NULL DEFAULT 1000,
+  elo_change INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX idx_match_participants_match_id ON match_participants(match_id);
+CREATE INDEX idx_match_participants_participant_id ON match_participants(participant_id);
+
+CREATE TABLE elo_history (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  participant_id UUID NOT NULL REFERENCES participants(id) ON DELETE CASCADE,
+  match_id UUID REFERENCES matches(id) ON DELETE SET NULL,
+  season_id UUID NOT NULL REFERENCES seasons(id) ON DELETE CASCADE,
+  elo_value INTEGER NOT NULL,
+  change_amount INTEGER NOT NULL DEFAULT 0,
+  change_reason elo_change_reason NOT NULL DEFAULT 'match',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX idx_elo_history_participant_id ON elo_history(participant_id);
+CREATE INDEX idx_elo_history_match_id ON elo_history(match_id);
+CREATE INDEX idx_elo_history_season_id ON elo_history(season_id);
+CREATE INDEX idx_elo_history_created_at ON elo_history(participant_id, created_at);
+
+CREATE TABLE factor_entries (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  participant_id UUID NOT NULL REFERENCES participants(id) ON DELETE CASCADE,
+  factor_id UUID NOT NULL REFERENCES rating_factors(id) ON DELETE CASCADE,
+  value DECIMAL(10,2) NOT NULL,
+  entered_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX idx_factor_entries_participant_id ON factor_entries(participant_id);
+CREATE INDEX idx_factor_entries_factor_id ON factor_entries(factor_id);
+
+CREATE OR REPLACE FUNCTION update_updated_at_column()
+RETURNS TRIGGER AS $$
+BEGIN
+  NEW.updated_at = NOW();
+  RETURN NEW;
+END;
+$$ language 'plpgsql';
+
+CREATE TRIGGER update_arenas_updated_at BEFORE UPDATE ON arenas
+  FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+CREATE TRIGGER update_participants_updated_at BEFORE UPDATE ON participants
+  FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+CREATE TRIGGER update_matches_updated_at BEFORE UPDATE ON matches
+  FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+ALTER TABLE arenas ENABLE ROW LEVEL SECURITY;
+ALTER TABLE seasons ENABLE ROW LEVEL SECURITY;
+ALTER TABLE participants ENABLE ROW LEVEL SECURITY;
+ALTER TABLE team_rosters ENABLE ROW LEVEL SECURITY;
+ALTER TABLE rating_factors ENABLE ROW LEVEL SECURITY;
+ALTER TABLE matches ENABLE ROW LEVEL SECURITY;
+ALTER TABLE match_participants ENABLE ROW LEVEL SECURITY;
+ALTER TABLE elo_history ENABLE ROW LEVEL SECURITY;
+ALTER TABLE factor_entries ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Public read arenas" ON arenas FOR SELECT USING (true);
+CREATE POLICY "Public read seasons" ON seasons FOR SELECT USING (true);
+CREATE POLICY "Public read participants" ON participants FOR SELECT USING (true);
+CREATE POLICY "Public read team_rosters" ON team_rosters FOR SELECT USING (true);
+CREATE POLICY "Public read rating_factors" ON rating_factors FOR SELECT USING (true);
+CREATE POLICY "Public read matches" ON matches FOR SELECT USING (true);
+CREATE POLICY "Public read match_participants" ON match_participants FOR SELECT USING (true);
+CREATE POLICY "Public read elo_history" ON elo_history FOR SELECT USING (true);
+CREATE POLICY "Public read factor_entries" ON factor_entries FOR SELECT USING (true);
+
+CREATE POLICY "Service full arenas" ON arenas FOR ALL USING (true) WITH CHECK (true);
+CREATE POLICY "Service full seasons" ON seasons FOR ALL USING (true) WITH CHECK (true);
+CREATE POLICY "Service full participants" ON participants FOR ALL USING (true) WITH CHECK (true);
+CREATE POLICY "Service full team_rosters" ON team_rosters FOR ALL USING (true) WITH CHECK (true);
+CREATE POLICY "Service full rating_factors" ON rating_factors FOR ALL USING (true) WITH CHECK (true);
+CREATE POLICY "Service full matches" ON matches FOR ALL USING (true) WITH CHECK (true);
+CREATE POLICY "Service full match_participants" ON match_participants FOR ALL USING (true) WITH CHECK (true);
+CREATE POLICY "Service full elo_history" ON elo_history FOR ALL USING (true) WITH CHECK (true);
+CREATE POLICY "Service full factor_entries" ON factor_entries FOR ALL USING (true) WITH CHECK (true);
+
+ALTER PUBLICATION supabase_realtime ADD TABLE participants;
+ALTER PUBLICATION supabase_realtime ADD TABLE matches;
+ALTER PUBLICATION supabase_realtime ADD TABLE match_participants;
+ALTER PUBLICATION supabase_realtime ADD TABLE elo_history;
+ALTER PUBLICATION supabase_realtime ADD TABLE seasons;
+ENDOFFILE
+
+# ============================================
+# src/types/database.ts
+# ============================================
+echo "📝 Creating TypeScript types..."
+
+cat > src/types/database.ts << 'ENDOFFILE'
+export type ArenaMode = 'individual_performance' | 'team_vs_team' | 'individual_random_teams';
+export type SeasonFormat = 'single_elimination' | 'double_elimination' | 'round_robin' | 'free_play' | 'custom';
+export type ParticipantType = 'player' | 'team';
+export type MatchStatus = 'scheduled' | 'completed' | 'cancelled';
+export type MatchWinner = 'team1' | 'team2' | 'tie';
+export type TeamSide = 'team1' | 'team2';
+export type FactorInputType = 'number' | 'percentage' | 'multiplier';
+export type EloChangeReason = 'match' | 'decay' | 'season_reset' | 'manual';
+
+export interface Arena {
+  id: string;
+  admin_token: string;
+  name: string;
+  description: string | null;
+  mode: ArenaMode;
+  k_factor: number;
+  provisional_period: number;
+  elo_decay_enabled: boolean;
+  elo_decay_rate: number | null;
+  elo_decay_threshold_days: number | null;
+  match_value_weighting_enabled: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Season {
+  id: string;
+  arena_id: string;
+  name: string;
+  start_date: string;
+  end_date: string | null;
+  format: SeasonFormat;
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface Participant {
+  id: string;
+  arena_id: string;
+  name: string;
+  type: ParticipantType;
+  current_elo: number;
+  matches_played: number;
+  wins: number;
+  losses: number;
+  ties: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TeamRoster {
+  id: string;
+  team_id: string;
+  player_name: string;
+}
+
+export interface RatingFactor {
+  id: string;
+  arena_id: string;
+  name: string;
+  weight: number;
+  input_type: FactorInputType;
+  sort_order: number;
+}
+
+export interface Match {
+  id: string;
+  season_id: string;
+  arena_id: string;
+  match_date: string;
+  status: MatchStatus;
+  score_team1: number | null;
+  score_team2: number | null;
+  winner: MatchWinner | null;
+  match_weight: number;
+  bracket_round: number | null;
+  bracket_position: number | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface MatchParticipant {
+  id: string;
+  match_id: string;
+  participant_id: string;
+  team_side: TeamSide;
+  elo_before: number;
+  elo_after: number;
+  elo_change: number;
+}
+
+export interface EloHistory {
+  id: string;
+  participant_id: string;
+  match_id: string | null;
+  season_id: string;
+  elo_value: number;
+  change_amount: number;
+  change_reason: EloChangeReason;
+  created_at: string;
+}
+
+export interface FactorEntry {
+  id: string;
+  participant_id: string;
+  factor_id: string;
+  value: number;
+  entered_at: string;
+}
+
+export interface MatchWithParticipants extends Match {
+  match_participants: (MatchParticipant & { participant: Participant })[];
+}
+
+export interface ParticipantWithHistory extends Participant {
+  elo_history: EloHistory[];
+  match_participants: (MatchParticipant & { match: Match })[];
+}
+
+export interface ArenaFull extends Arena {
+  seasons: Season[];
+  participants: Participant[];
+  rating_factors: RatingFactor[];
+}
+
+export interface Database {
+  public: {
+    Tables: {
+      arenas: { Row: Arena; Insert: Partial<Arena>; Update: Partial<Arena>; };
+      seasons: { Row: Season; Insert: Partial<Season>; Update: Partial<Season>; };
+      participants: { Row: Participant; Insert: Partial<Participant>; Update: Partial<Participant>; };
+      team_rosters: { Row: TeamRoster; Insert: Partial<TeamRoster>; Update: Partial<TeamRoster>; };
+      rating_factors: { Row: RatingFactor; Insert: Partial<RatingFactor>; Update: Partial<RatingFactor>; };
+      matches: { Row: Match; Insert: Partial<Match>; Update: Partial<Match>; };
+      match_participants: { Row: MatchParticipant; Insert: Partial<MatchParticipant>; Update: Partial<MatchParticipant>; };
+      elo_history: { Row: EloHistory; Insert: Partial<EloHistory>; Update: Partial<EloHistory>; };
+      factor_entries: { Row: FactorEntry; Insert: Partial<FactorEntry>; Update: Partial<FactorEntry>; };
+    };
+  };
+}
+ENDOFFILE
+
+# ============================================
+# src/lib/supabase/client.ts
+# ============================================
+echo "🔌 Creating Supabase clients..."
+
+cat > src/lib/supabase/client.ts << 'ENDOFFILE'
+import { createClient } from '@supabase/supabase-js';
+import type { Database } from '@/types/database';
+
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
+const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
+
+export const supabase = createClient<Database>(supabaseUrl, supabaseAnonKey);
+ENDOFFILE
+
+cat > src/lib/supabase/server.ts << 'ENDOFFILE'
+import { createClient } from '@supabase/supabase-js';
+import type { Database } from '@/types/database';
+
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
+const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
+
+export const supabaseAdmin = createClient<Database>(supabaseUrl, supabaseServiceKey, {
+  auth: { autoRefreshToken: false, persistSession: false },
+});
+ENDOFFILE
+
+# ============================================
+# src/lib/utils.ts
+# ============================================
+echo "🛠️  Creating utility libraries..."
+
+cat > src/lib/utils.ts << 'ENDOFFILE'
+import { clsx, type ClassValue } from 'clsx';
+import { twMerge } from 'tailwind-merge';
+
+export function cn(...inputs: ClassValue[]) {
+  return twMerge(clsx(inputs));
+}
+
+export function copyToClipboard(text: string): Promise<void> {
+  if (navigator.clipboard) return navigator.clipboard.writeText(text);
+  const textarea = document.createElement('textarea');
+  textarea.value = text;
+  textarea.style.position = 'fixed';
+  textarea.style.opacity = '0';
+  document.body.appendChild(textarea);
+  textarea.select();
+  document.execCommand('copy');
+  document.body.removeChild(textarea);
+  return Promise.resolve();
+}
+
+export function formatDate(date: string | Date): string {
+  return new Date(date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+export function formatDateTime(date: string | Date): string {
+  return new Date(date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+}
+
+export function getBaseUrl(): string {
+  return process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000';
+}
+
+export function getPublicArenaUrl(arenaId: string): string {
+  return `${getBaseUrl()}/arena/${arenaId}`;
+}
+
+export function getAdminArenaUrl(arenaId: string, adminToken: string): string {
+  return `${getBaseUrl()}/arena/${arenaId}/admin/${adminToken}`;
+}
+
+export function truncate(str: string, length: number): string {
+  if (str.length <= length) return str;
+  return str.slice(0, length) + '...';
+}
+ENDOFFILE
+
+# ============================================
+# src/lib/elo.ts
+# ============================================
+echo "📊 Creating ELO engine..."
+
+cat > src/lib/elo.ts << 'ENDOFFILE'
+export interface EloTier {
+  name: string;
+  emoji: string;
+  flavor: string;
+  minElo: number;
+}
+
+export const ELO_TIERS: EloTier[] = [
+  { name: 'Hall of Fame', emoji: '👑', flavor: "Ball don't lie", minElo: 1450 },
+  { name: 'MVP', emoji: '🏆', flavor: 'Built different', minElo: 1300 },
+  { name: 'All-Star', emoji: '🔥', flavor: 'They came to compete', minElo: 1150 },
+  { name: 'Starter', emoji: '⚡', flavor: "Now we're playing", minElo: 1000 },
+  { name: 'Rookie', emoji: '🏃', flavor: 'Getting in the game', minElo: 850 },
+  { name: 'Benchwarmer', emoji: '🥉', flavor: 'Still warming up', minElo: 0 },
+];
+
+export function getEloTier(elo: number): EloTier {
+  for (const tier of ELO_TIERS) {
+    if (elo >= tier.minElo) return tier;
+  }
+  return ELO_TIERS[ELO_TIERS.length - 1];
+}
+
+export function getNextTier(elo: number): EloTier | null {
+  const currentTier = getEloTier(elo);
+  const idx = ELO_TIERS.indexOf(currentTier);
+  return idx > 0 ? ELO_TIERS[idx - 1] : null;
+}
+
+function expectedOutcome(ratingA: number, ratingB: number): number {
+  return 1 / (1 + Math.pow(10, (ratingB - ratingA) / 400));
+}
+
+function effectiveKFactor(kFactor: number, matchesPlayed: number, provisionalPeriod: number): number {
+  return matchesPlayed < provisionalPeriod ? Math.round(kFactor * 1.5) : kFactor;
+}
+
+export interface StandardEloResult {
+  newElo1: number; newElo2: number; change1: number; change2: number;
+}
+
+export function calculateStandardElo(
+  elo1: number, elo2: number, winner: 'team1' | 'team2' | 'tie',
+  kFactor: number, matchWeight: number = 1.0,
+  matches1Played: number = 999, matches2Played: number = 999,
+  provisionalPeriod: number = 5
+): StandardEloResult {
+  const k1 = effectiveKFactor(kFactor, matches1Played, provisionalPeriod) * matchWeight;
+  const k2 = effectiveKFactor(kFactor, matches2Played, provisionalPeriod) * matchWeight;
+  const expected1 = expectedOutcome(elo1, elo2);
+  const expected2 = expectedOutcome(elo2, elo1);
+  let actual1: number, actual2: number;
+  if (winner === 'tie') { actual1 = 1; actual2 = 1; }
+  else if (winner === 'team1') { actual1 = 1; actual2 = 0; }
+  else { actual1 = 0; actual2 = 1; }
+  const change1 = Math.round(k1 * (actual1 - expected1));
+  const change2 = Math.round(k2 * (actual2 - expected2));
+  return { newElo1: elo1 + change1, newElo2: elo2 + change2, change1, change2 };
+}
+
+export interface IndividualTeamEloInput {
+  playerElo: number; playerMatchesPlayed: number; teammateElos: number[];
+  opponentElos: number[]; won: boolean; isTie: boolean; kFactor: number;
+  matchWeight?: number; provisionalPeriod?: number;
+}
+
+export interface IndividualTeamEloResult { newElo: number; change: number; }
+
+export function calculateIndividualEloInTeam({
+  playerElo, playerMatchesPlayed, teammateElos, opponentElos,
+  won, isTie, kFactor, matchWeight = 1.0, provisionalPeriod = 5,
+}: IndividualTeamEloInput): IndividualTeamEloResult {
+  const allTeamElos = [playerElo, ...teammateElos];
+  const teamAvgElo = allTeamElos.reduce((a, b) => a + b, 0) / allTeamElos.length;
+  const opponentAvgElo = opponentElos.reduce((a, b) => a + b, 0) / opponentElos.length;
+  const expectedWin = expectedOutcome(teamAvgElo, opponentAvgElo);
+  const avgTeammateElo = teammateElos.length > 0
+    ? teammateElos.reduce((a, b) => a + b, 0) / teammateElos.length : playerElo;
+  const eloDiff = playerElo - avgTeammateElo;
+  const teammateAdjustment = 1 + (eloDiff / (Math.abs(eloDiff) + 400)) * 0.3;
+  const actualScore = isTie ? 1 : won ? 1 : 0;
+  const k = effectiveKFactor(kFactor, playerMatchesPlayed, provisionalPeriod) * matchWeight;
+  const baseChange = k * (actualScore - expectedWin);
+  const adjustedChange = Math.round(baseChange * teammateAdjustment);
+  return { newElo: playerElo + adjustedChange, change: adjustedChange };
+}
+
+export interface FactorConfig { id: string; name: string; weight: number; inputType: 'number' | 'percentage' | 'multiplier'; }
+export interface ParticipantFactorData { participantId: string; currentElo: number; matchesPlayed: number; factorValues: Record<string, number>; }
+export interface ModeAEloResult { participantId: string; newElo: number; change: number; compositeScore: number; }
+
+export function calculateModeAElo(
+  participants: ParticipantFactorData[], factors: FactorConfig[],
+  kFactor: number, provisionalPeriod: number = 5
+): ModeAEloResult[] {
+  if (participants.length === 0 || factors.length === 0) return [];
+  const composites: { participantId: string; score: number; currentElo: number; matchesPlayed: number }[] = [];
+  for (const p of participants) {
+    let composite = 0, totalWeight = 0;
+    for (const factor of factors) {
+      const rawValue = p.factorValues[factor.id];
+      if (rawValue === undefined || rawValue === null) continue;
+      let normalizedValue: number;
+      switch (factor.inputType) {
+        case 'percentage': normalizedValue = rawValue / 100; break;
+        case 'multiplier': normalizedValue = (rawValue - 1) / 4; break;
+        default: normalizedValue = rawValue; break;
+      }
+      composite += normalizedValue * factor.weight;
+      totalWeight += factor.weight;
+    }
+    if (totalWeight > 0) composite /= totalWeight;
+    composites.push({ participantId: p.participantId, score: composite, currentElo: p.currentElo, matchesPlayed: p.matchesPlayed });
+  }
+  const scores = composites.map(c => c.score);
+  const minScore = Math.min(...scores);
+  const maxScore = Math.max(...scores);
+  const scoreRange = maxScore - minScore || 1;
+  const avgComposite = scores.reduce((a, b) => a + b, 0) / scores.length;
+  const results: ModeAEloResult[] = [];
+  for (const c of composites) {
+    const deviation = (c.score - avgComposite) / scoreRange;
+    const k = effectiveKFactor(kFactor, c.matchesPlayed, provisionalPeriod);
+    const change = Math.round(k * deviation);
+    results.push({ participantId: c.participantId, newElo: c.currentElo + change, change, compositeScore: c.score });
+  }
+  return results;
+}
+
+export function predictWinProbability(elo1: number, elo2: number) {
+  const team1Probability = expectedOutcome(elo1, elo2);
+  return { team1Probability: Math.round(team1Probability * 1000) / 10, team2Probability: Math.round((1 - team1Probability) * 1000) / 10 };
+}
+
+export function predictEloChanges(elo1: number, elo2: number, kFactor: number, matchWeight: number = 1.0) {
+  const t1w = calculateStandardElo(elo1, elo2, 'team1', kFactor, matchWeight);
+  const t2w = calculateStandardElo(elo1, elo2, 'team2', kFactor, matchWeight);
+  const tie = calculateStandardElo(elo1, elo2, 'tie', kFactor, matchWeight);
+  return {
+    ifTeam1Wins: { change1: t1w.change1, change2: t1w.change2 },
+    ifTeam2Wins: { change1: t2w.change1, change2: t2w.change2 },
+    ifTie: { change1: tie.change1, change2: tie.change2 },
+  };
+}
+
+export function calculateStreak(matchResults: ('win' | 'loss' | 'tie')[]): { type: 'W' | 'L' | 'T' | null; count: number } {
+  if (matchResults.length === 0) return { type: null, count: 0 };
+  const latest = matchResults[0];
+  let count = 0;
+  for (const result of matchResults) { if (result === latest) count++; else break; }
+  const type = latest === 'win' ? 'W' : latest === 'loss' ? 'L' : 'T';
+  return { type, count };
+}
+
+export function generateBracket(participantIds: string[], format: 'single_elimination' | 'double_elimination') {
+  const n = participantIds.length;
+  const bracketSize = Math.pow(2, Math.ceil(Math.log2(n)));
+  const totalRounds = Math.ceil(Math.log2(bracketSize));
+  const shuffled = [...participantIds].sort(() => Math.random() - 0.5);
+  while (shuffled.length < bracketSize) shuffled.push('BYE');
+  const seeded: string[] = new Array(shuffled.length);
+  for (let i = 0; i < shuffled.length / 2; i++) {
+    seeded[i * 2] = shuffled[i];
+    seeded[i * 2 + 1] = shuffled[shuffled.length - 1 - i];
+  }
+  const matches: { round: number; position: number; team1Id: string | null; team2Id: string | null }[] = [];
+  for (let i = 0; i < seeded.length; i += 2) {
+    matches.push({ round: 1, position: Math.floor(i / 2) + 1, team1Id: seeded[i] === 'BYE' ? null : seeded[i], team2Id: seeded[i + 1] === 'BYE' ? null : seeded[i + 1] });
+  }
+  for (let round = 2; round <= totalRounds; round++) {
+    const count = bracketSize / Math.pow(2, round);
+    for (let pos = 1; pos <= count; pos++) matches.push({ round, position: pos, team1Id: null, team2Id: null });
+  }
+  if (format === 'double_elimination') {
+    matches.push({ round: totalRounds + 1, position: 1, team1Id: null, team2Id: null });
+  }
+  return matches;
+}
+
+export function generateRoundRobinMatchups(participantIds: string[]) {
+  const matchups: { team1Id: string; team2Id: string }[] = [];
+  for (let i = 0; i < participantIds.length; i++)
+    for (let j = i + 1; j < participantIds.length; j++)
+      matchups.push({ team1Id: participantIds[i], team2Id: participantIds[j] });
+  return matchups.sort(() => Math.random() - 0.5);
+}
+ENDOFFILE
+
+# ============================================
+# src/lib/confetti.ts
+# ============================================
+cat > src/lib/confetti.ts << 'ENDOFFILE'
+import confetti from 'canvas-confetti';
+
+export function fireArenaCreatedConfetti() {
+  confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 }, colors: ['#0EA5E9', '#F97316', '#22C55E', '#EAB308', '#EC4899'] });
+}
+
+export function fireMatchWinConfetti() {
+  confetti({ particleCount: 80, spread: 60, origin: { y: 0.7 }, colors: ['#22C55E', '#0EA5E9', '#EAB308'] });
+}
+
+export function fireTierUpConfetti() {
+  const end = Date.now() + 3000;
+  const interval = setInterval(() => {
+    if (Date.now() > end) { clearInterval(interval); return; }
+    confetti({ particleCount: 50, startVelocity: 30, spread: 360, origin: { x: Math.random(), y: Math.random() - 0.2 }, colors: ['#0EA5E9', '#F97316', '#22C55E', '#EAB308', '#EC4899', '#8B5CF6'] });
+  }, 250);
+}
+ENDOFFILE
+
+# ============================================
+# src/lib/api/helpers.ts
+# ============================================
+cat > src/lib/api/helpers.ts << 'ENDOFFILE'
+import { NextRequest, NextResponse } from 'next/server';
+import { supabaseAdmin } from '@/lib/supabase/server';
+
+export function jsonResponse(data: unknown, status: number = 200) {
+  return NextResponse.json(data, { status });
+}
+
+export function errorResponse(message: string, status: number = 400) {
+  return NextResponse.json({ error: message }, { status });
+}
+
+export async function validateAdminToken(arenaId: string, adminToken: string): Promise<boolean> {
+  const { data, error } = await supabaseAdmin.from('arenas').select('id').eq('id', arenaId).eq('admin_token', adminToken).single();
+  return !error && !!data;
+}
+
+export function getAdminTokenFromHeaders(request: NextRequest): string | null {
+  return request.headers.get('x-admin-token');
+}
+
+export async function requireAdmin(request: NextRequest, arenaId: string): Promise<NextResponse | null> {
+  const adminToken = getAdminTokenFromHeaders(request);
+  if (!adminToken) return errorResponse('Admin token required', 401);
+  const isValid = await validateAdminToken(arenaId, adminToken);
+  if (!isValid) return errorResponse('Invalid admin token', 403);
+  return null;
+}
+ENDOFFILE
+
+# ============================================
+# STORES
+# ============================================
+echo "🏪 Creating state stores..."
+
+cat > src/stores/theme.ts << 'ENDOFFILE'
+import { create } from 'zustand';
+
+interface ThemeStore {
+  isDark: boolean;
+  toggle: () => void;
+  setTheme: (dark: boolean) => void;
+  hydrate: () => void;
+}
+
+export const useThemeStore = create<ThemeStore>((set) => ({
+  isDark: false,
+  toggle: () => set((state) => {
+    const newDark = !state.isDark;
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('bdl-theme', newDark ? 'dark' : 'light');
+      document.documentElement.classList.toggle('dark', newDark);
+    }
+    return { isDark: newDark };
+  }),
+  setTheme: (dark: boolean) => {
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('bdl-theme', dark ? 'dark' : 'light');
+      document.documentElement.classList.toggle('dark', dark);
+    }
+    set({ isDark: dark });
+  },
+  hydrate: () => {
+    if (typeof window !== 'undefined') {
+      const stored = localStorage.getItem('bdl-theme');
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const isDark = stored ? stored === 'dark' : prefersDark;
+      document.documentElement.classList.toggle('dark', isDark);
+      set({ isDark });
+    }
+  },
+}));
+ENDOFFILE
+
+cat > src/stores/sound.ts << 'ENDOFFILE'
+import { create } from 'zustand';
+
+interface SoundStore {
+  enabled: boolean;
+  ambientPlaying: boolean;
+  toggle: () => void;
+  toggleAmbient: () => void;
+  hydrate: () => void;
+}
+
+export const useSoundStore = create<SoundStore>((set) => ({
+  enabled: false,
+  ambientPlaying: false,
+  toggle: () => set((state) => {
+    const newEnabled = !state.enabled;
+    if (typeof window !== 'undefined') localStorage.setItem('bdl-sound', newEnabled ? 'on' : 'off');
+    return { enabled: newEnabled, ambientPlaying: newEnabled ? state.ambientPlaying : false };
+  }),
+  toggleAmbient: () => set((state) => ({ ambientPlaying: state.enabled ? !state.ambientPlaying : false })),
+  hydrate: () => {
+    if (typeof window !== 'undefined') {
+      const stored = localStorage.getItem('bdl-sound');
+      set({ enabled: stored === 'on' });
+    }
+  },
+}));
+ENDOFFILE
+
+# ============================================
+# HOOKS
+# ============================================
+echo "🪝 Creating hooks..."
+
+cat > src/hooks/useArena.ts << 'ENDOFFILE'
+'use client';
+
+import { useState, useEffect, useCallback } from 'react';
+import { supabase } from '@/lib/supabase/client';
+import type { Arena, Season, Participant, RatingFactor, Match, MatchParticipant } from '@/types/database';
+
+interface ArenaData {
+  arena: Arena | null; seasons: Season[]; participants: Participant[];
+  ratingFactors: RatingFactor[]; isAdmin: boolean; loading: boolean;
+  error: string | null; activeSeason: Season | null; refresh: () => Promise<void>;
+}
+
+export function useArena(arenaId: string, adminToken?: string): ArenaData {
+  const [arena, setArena] = useState<Arena | null>(null);
+  const [seasons, setSeasons] = useState<Season[]>([]);
+  const [participants, setParticipants] = useState<Participant[]>([]);
+  const [ratingFactors, setRatingFactors] = useState<RatingFactor[]>([]);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const fetchData = useCallback(async () => {
+    try {
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (adminToken) headers['x-admin-token'] = adminToken;
+      const response = await fetch(`/api/arenas/${arenaId}`, { headers });
+      if (!response.ok) { const err = await response.json(); throw new Error(err.error || 'Failed to load arena'); }
+      const data = await response.json();
+      setArena(data.arena); setSeasons(data.seasons); setParticipants(data.participants);
+      setRatingFactors(data.rating_factors); setIsAdmin(data.is_admin); setError(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Foul ball! Something went wrong.');
+    } finally { setLoading(false); }
+  }, [arenaId, adminToken]);
+
+  useEffect(() => { fetchData(); }, [fetchData]);
+
+  useEffect(() => {
+    const ch1 = supabase.channel(`participants-${arenaId}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'participants', filter: `arena_id=eq.${arenaId}` }, () => fetchData())
+      .subscribe();
+    const ch2 = supabase.channel(`matches-${arenaId}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'matches', filter: `arena_id=eq.${arenaId}` }, () => fetchData())
+      .subscribe();
+    return () => { supabase.removeChannel(ch1); supabase.removeChannel(ch2); };
+  }, [arenaId, fetchData]);
+
+  const activeSeason = seasons.find(s => s.is_active) || seasons[0] || null;
+  return { arena, seasons, participants, ratingFactors, isAdmin, loading, error, activeSeason, refresh: fetchData };
+}
+
+export interface MatchWithDetails extends Match {
+  match_participants: (MatchParticipant & { participants: Participant })[];
+}
+
+export function useMatches(arenaId: string, seasonId?: string) {
+  const [matches, setMatches] = useState<MatchWithDetails[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const fetchMatches = useCallback(async () => {
+    try {
+      let url = `/api/arenas/${arenaId}/matches`;
+      if (seasonId) url += `?season_id=${seasonId}`;
+      const res = await fetch(url);
+      if (res.ok) setMatches(await res.json());
+    } catch (err) { console.error('Failed to fetch matches:', err); }
+    finally { setLoading(false); }
+  }, [arenaId, seasonId]);
+
+  useEffect(() => { fetchMatches(); }, [fetchMatches]);
+
+  useEffect(() => {
+    const ch = supabase.channel(`match-updates-${arenaId}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'matches', filter: `arena_id=eq.${arenaId}` }, () => fetchMatches())
+      .subscribe();
+    return () => { supabase.removeChannel(ch); };
+  }, [arenaId, fetchMatches]);
+
+  return { matches, loading, refresh: fetchMatches };
+}
+ENDOFFILE
+
+# ============================================
+# PROVIDERS
+# ============================================
+echo "🎨 Creating components..."
+
+cat > src/components/providers/ThemeProvider.tsx << 'ENDOFFILE'
+'use client';
+import { useEffect } from 'react';
+import { useThemeStore } from '@/stores/theme';
+import { useSoundStore } from '@/stores/sound';
+
+export function ThemeProvider({ children }: { children: React.ReactNode }) {
+  const hydrate = useThemeStore(s => s.hydrate);
+  const hydrateSound = useSoundStore(s => s.hydrate);
+  useEffect(() => { hydrate(); hydrateSound(); }, [hydrate, hydrateSound]);
+  return <>{children}</>;
+}
+ENDOFFILE
+
+# ============================================
+# LAYOUT COMPONENTS
+# ============================================
+cat > src/components/layout/BeachBackground.tsx << 'ENDOFFILE'
+'use client';
+import { useEffect, useRef } from 'react';
+
+export function BeachBackground() {
+  const bgRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const handleScroll = () => {
+      if (!bgRef.current) return;
+      const y = window.scrollY;
+      const sky = bgRef.current.querySelector('.beach-sky') as HTMLElement;
+      const ocean = bgRef.current.querySelector('.beach-ocean') as HTMLElement;
+      const sand = bgRef.current.querySelector('.beach-sand') as HTMLElement;
+      if (sky) sky.style.transform = `translateY(${y * 0.1}px)`;
+      if (ocean) ocean.style.transform = `translateY(${y * 0.05}px)`;
+      if (sand) sand.style.transform = `translateY(${y * 0.02}px)`;
+    };
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+  return (
+    <div ref={bgRef} className="beach-bg" aria-hidden="true">
+      <div className="beach-sky parallax-layer">
+        <div className="cloud cloud-1" /><div className="cloud cloud-2" /><div className="cloud cloud-3" />
+        <div className="absolute top-[8%] right-[15%] w-16 h-16 rounded-full bg-yellow-200 dark:bg-yellow-100 opacity-80 dark:opacity-30 blur-sm" />
+      </div>
+      <div className="beach-ocean parallax-layer">
+        <div className="ocean-shimmer" />
+        <div className="absolute bottom-0 left-0 right-0">
+          <div className="wave wave-1" /><div className="wave wave-2" /><div className="wave wave-3" />
+        </div>
+      </div>
+      <div className="beach-sand parallax-layer"><div className="sand-texture" /></div>
+    </div>
+  );
+}
+ENDOFFILE
+
+cat > src/components/layout/Header.tsx << 'ENDOFFILE'
+'use client';
+import Link from 'next/link';
+import { useThemeStore } from '@/stores/theme';
+import { useSoundStore } from '@/stores/sound';
+import { Sun, Moon, Volume2, VolumeX } from 'lucide-react';
+import { motion } from 'framer-motion';
+
+export function Header() {
+  const { isDark, toggle } = useThemeStore();
+  const { enabled: soundEnabled, toggle: toggleSound } = useSoundStore();
+  return (
+    <header className="sticky top-0 z-40 no-print">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 py-3">
+        <div className="glass-card px-4 sm:px-6 py-3 flex items-center justify-between">
+          <Link href="/" className="flex items-center gap-2 group">
+            <span className="text-2xl">🏀</span>
+            <span className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white group-hover:text-ocean-600 dark:group-hover:text-sunset-400 transition-colors">Ball Don&apos;t Lie</span>
+          </Link>
+          <div className="flex items-center gap-2">
+            <motion.button whileTap={{ scale: 0.9 }} onClick={toggleSound} className="btn-ghost p-2 rounded-lg" aria-label="Toggle sounds">
+              {soundEnabled ? <Volume2 className="w-5 h-5" /> : <VolumeX className="w-5 h-5 opacity-50" />}
+            </motion.button>
+            <motion.button whileTap={{ scale: 0.9 }} onClick={toggle} className="btn-ghost p-2 rounded-lg" aria-label="Toggle theme">
+              <motion.div initial={false} animate={{ rotate: isDark ? 180 : 0 }} transition={{ duration: 0.3 }}>
+                {isDark ? <Moon className="w-5 h-5 text-sunset-400" /> : <Sun className="w-5 h-5 text-ocean-500" />}
+              </motion.div>
+            </motion.button>
+          </div>
+        </div>
+      </div>
+    </header>
+  );
+}
+ENDOFFILE
+
+cat > src/components/layout/Footer.tsx << 'ENDOFFILE'
+export function Footer() {
+  return (
+    <footer className="relative mt-20 no-print">
+      <div className="relative h-16 overflow-hidden">
+        <svg viewBox="0 0 1440 80" className="absolute bottom-0 w-full h-full" preserveAspectRatio="none">
+          <path d="M0,40 C360,0 720,80 1080,40 C1260,20 1380,50 1440,40 L1440,80 L0,80 Z" className="fill-sand-300/50 dark:fill-navy-800/50" />
+        </svg>
+      </div>
+      <div className="bg-sand-200/60 dark:bg-navy-800/70 backdrop-blur-sm py-8 px-4">
+        <div className="max-w-7xl mx-auto text-center">
+          <p className="text-lg font-semibold text-gray-700 dark:text-gray-300">🏀 Ball Don&apos;t Lie</p>
+          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">Your Court. Your Rules. Your Rankings.</p>
+        </div>
+      </div>
+    </footer>
+  );
+}
+ENDOFFILE
+
+# ============================================
+# UI COMPONENTS
+# ============================================
+cat > src/components/ui/LoadingSpinner.tsx << 'ENDOFFILE'
+'use client';
+import { cn } from '@/lib/utils';
+export function LoadingSpinner({ size = 'md', text = 'Getting warmed up...' }: { size?: 'sm' | 'md' | 'lg'; text?: string }) {
+  return (
+    <div className={cn('flex flex-col items-center justify-center gap-4', size === 'lg' ? 'scale-125' : size === 'sm' ? 'scale-75' : '')}>
+      <div className="wave-loader">
+        <span className="bg-ocean-400 dark:bg-sunset-400" /><span className="bg-ocean-500 dark:bg-sunset-500" />
+        <span className="bg-ocean-600 dark:bg-sunset-600" /><span className="bg-ocean-500 dark:bg-sunset-500" />
+        <span className="bg-ocean-400 dark:bg-sunset-400" />
+      </div>
+      {text && <p className="text-sm text-gray-500 dark:text-gray-400 animate-pulse">{text}</p>}
+    </div>
+  );
+}
+ENDOFFILE
+
+cat > src/components/ui/Modal.tsx << 'ENDOFFILE'
+'use client';
+import { useEffect, useCallback } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { X } from 'lucide-react';
+import { cn } from '@/lib/utils';
+
+interface ModalProps { isOpen: boolean; onClose: () => void; title?: string; children: React.ReactNode; size?: 'sm' | 'md' | 'lg' | 'xl'; }
+
+export function Modal({ isOpen, onClose, title, children, size = 'md' }: ModalProps) {
+  const handleEscape = useCallback((e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); }, [onClose]);
+  useEffect(() => {
+    if (isOpen) { document.addEventListener('keydown', handleEscape); document.body.style.overflow = 'hidden'; }
+    return () => { document.removeEventListener('keydown', handleEscape); document.body.style.overflow = ''; };
+  }, [isOpen, handleEscape]);
+  const sizes = { sm: 'max-w-sm', md: 'max-w-lg', lg: 'max-w-2xl', xl: 'max-w-4xl' };
+  return (
+    <AnimatePresence>
+      {isOpen && (
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="modal-overlay" onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
+          <motion.div initial={{ opacity: 0, scale: 0.95, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 20 }} className={cn('modal-content', sizes[size])}>
+            {title && (<div className="flex items-center justify-between mb-4"><h3 className="text-xl font-bold text-gray-900 dark:text-white">{title}</h3><button onClick={onClose} className="btn-ghost p-1.5 rounded-lg"><X className="w-5 h-5" /></button></div>)}
+            {children}
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
+ENDOFFILE
+
+cat > src/components/ui/Tooltip.tsx << 'ENDOFFILE'
+'use client';
+import { HelpCircle } from 'lucide-react';
+export function Tooltip({ text }: { text: string }) {
+  return (
+    <span className="tooltip-trigger ml-1.5 cursor-help">
+      <HelpCircle className="w-4 h-4 text-gray-400 dark:text-gray-500" />
+      <span className="tooltip-content whitespace-normal">{text}</span>
+    </span>
+  );
+}
+ENDOFFILE
+
+cat > src/components/ui/CopyButton.tsx << 'ENDOFFILE'
+'use client';
+import { useState } from 'react';
+import { Copy, Check } from 'lucide-react';
+import { copyToClipboard, cn } from '@/lib/utils';
+import { toast } from 'sonner';
+
+export function CopyButton({ text, label = 'Copy', className }: { text: string; label?: string; className?: string }) {
+  const [copied, setCopied] = useState(false);
+  const handleCopy = async () => {
+    try { await copyToClipboard(text); setCopied(true); toast.success('Copied!'); setTimeout(() => setCopied(false), 2000); }
+    catch { toast.error('Failed to copy'); }
+  };
+  return (
+    <button onClick={handleCopy} className={cn('btn-secondary inline-flex items-center gap-2 px-3 py-2 text-sm', className)}>
+      {copied ? <Check className="w-4 h-4 text-green-500" /> : <Copy className="w-4 h-4" />}
+      {copied ? 'Copied!' : label}
+    </button>
+  );
+}
+ENDOFFILE
+
+cat > src/components/ui/EloChange.tsx << 'ENDOFFILE'
+'use client';
+import { motion } from 'framer-motion';
+import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
+import { cn } from '@/lib/utils';
+
+export function EloChange({ change, showIcon = true, size = 'md', animate = true }: { change: number; showIcon?: boolean; size?: 'sm' | 'md' | 'lg'; animate?: boolean }) {
+  const isPos = change > 0, isZero = change === 0;
+  const sz = { sm: 'text-xs', md: 'text-sm', lg: 'text-base' };
+  const ic = { sm: 'w-3 h-3', md: 'w-4 h-4', lg: 'w-5 h-5' };
+  const Wrapper = animate ? motion.span : 'span';
+  const aProps = animate ? { initial: { opacity: 0, y: isPos ? 10 : -10 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.5 } } : {};
+  return (
+    <Wrapper {...aProps} className={cn('inline-flex items-center gap-0.5 font-semibold', sz[size], isPos && 'elo-gain', !isPos && !isZero && 'elo-loss', isZero && 'text-gray-400')}>
+      {showIcon && (isPos ? <TrendingUp className={ic[size]} /> : isZero ? <Minus className={ic[size]} /> : <TrendingDown className={ic[size]} />)}
+      {isPos ? '+' : ''}{change}
+    </Wrapper>
+  );
+}
+ENDOFFILE
+
+cat > src/components/ui/EloTierBadge.tsx << 'ENDOFFILE'
+import { cn } from '@/lib/utils';
+import { getEloTier } from '@/lib/elo';
+
+export function EloTierBadge({ elo, showFlavor = false, size = 'md' }: { elo: number; showFlavor?: boolean; size?: 'sm' | 'md' }) {
+  const tier = getEloTier(elo);
+  const sz = { sm: 'text-xs px-2 py-0.5', md: 'text-sm px-3 py-1' };
+  return (
+    <div className="inline-flex flex-col items-start">
+      <span className={cn('inline-flex items-center gap-1 rounded-full font-medium', sz[size], 'bg-sand-200/80 dark:bg-navy-700/80 text-gray-700 dark:text-gray-300')}>
+        <span>{tier.emoji}</span><span>{tier.name}</span>
+      </span>
+      {showFlavor && <span className="text-xs text-gray-400 dark:text-gray-500 italic mt-0.5">{tier.flavor}</span>}
+    </div>
+  );
+}
+ENDOFFILE
+
+cat > src/components/ui/AnimatedCounter.tsx << 'ENDOFFILE'
+'use client';
+import { useEffect, useState, useRef } from 'react';
+import { cn } from '@/lib/utils';
+
+export function AnimatedCounter({ value, duration = 1500, className }: { value: number; duration?: number; className?: string }) {
+  const [displayValue, setDisplayValue] = useState(value);
+  const prevValue = useRef(value);
+  useEffect(() => {
+    const start = prevValue.current, end = value, diff = end - start;
+    if (diff === 0) return;
+    const startTime = Date.now();
+    const animate = () => {
+      const progress = Math.min((Date.now() - startTime) / duration, 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setDisplayValue(Math.round(start + diff * eased));
+      if (progress < 1) requestAnimationFrame(animate);
+      else prevValue.current = end;
+    };
+    requestAnimationFrame(animate);
+  }, [value, duration]);
+  return <span className={cn(className)}>{displayValue}</span>;
+}
+ENDOFFILE
+
+cat > src/components/ui/ConfirmDialog.tsx << 'ENDOFFILE'
+'use client';
+import { useState } from 'react';
+import { Modal } from './Modal';
+import { AlertTriangle } from 'lucide-react';
+
+interface Props { isOpen: boolean; onClose: () => void; onConfirm: () => void; title: string; message: string; confirmText?: string; cancelText?: string; dangerous?: boolean; requireTyping?: string; }
+
+export function ConfirmDialog({ isOpen, onClose, onConfirm, title, message, confirmText = 'Confirm', cancelText = 'Cancel', dangerous = false, requireTyping }: Props) {
+  const [typedValue, setTypedValue] = useState('');
+  const canConfirm = !requireTyping || typedValue === requireTyping;
+  const handleConfirm = () => { if (canConfirm) { onConfirm(); setTypedValue(''); onClose(); } };
+  return (
+    <Modal isOpen={isOpen} onClose={onClose} title={title} size="sm">
+      <div className="space-y-4">
+        {dangerous && <div className="flex items-center gap-2 text-red-500"><AlertTriangle className="w-5 h-5" /><span className="text-sm font-medium">This action cannot be undone</span></div>}
+        <p className="text-gray-600 dark:text-gray-300">{message}</p>
+        {requireTyping && (<div><p className="text-sm text-gray-500 mb-2">Type <strong>&quot;{requireTyping}&quot;</strong> to confirm:</p><input type="text" value={typedValue} onChange={e => setTypedValue(e.target.value)} className="input-field" placeholder={requireTyping} /></div>)}
+        <div className="flex gap-3 justify-end pt-2">
+          <button onClick={onClose} className="btn-secondary">{cancelText}</button>
+          <button onClick={handleConfirm} disabled={!canConfirm} className={dangerous ? 'btn-danger' : 'btn-primary'}>{confirmText}</button>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+ENDOFFILE
+
+# ============================================
+# ARENA COMPONENTS
+# ============================================
+cat > src/components/arena/ArenaHeader.tsx << 'ENDOFFILE'
+'use client';
+import type { Arena, Season } from '@/types/database';
+import { formatDate } from '@/lib/utils';
+const MODE_LABELS = { individual_performance: '📊 Individual Performance', team_vs_team: '⚔️ Team vs. Team', individual_random_teams: '🔀 Individual — Random Teams' };
+
+export function ArenaHeader({ arena, seasons, activeSeason, selectedSeasonId, onSeasonChange, isAdmin }: {
+  arena: Arena; seasons: Season[]; activeSeason: Season | null; selectedSeasonId?: string; onSeasonChange: (id: string) => void; isAdmin?: boolean;
+}) {
+  const currentSeason = seasons.find(s => s.id === selectedSeasonId) || activeSeason;
+  return (
+    <div className="glass-card p-6">
+      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">{arena.name}</h1>
+          {arena.description && <p className="text-gray-500 dark:text-gray-400 mt-1">{arena.description}</p>}
+          <div className="flex flex-wrap items-center gap-2 mt-3">
+            <span className="badge-ocean">{MODE_LABELS[arena.mode]}</span>
+            {currentSeason && <span className={currentSeason.is_active ? 'badge-green' : 'badge-gray'}>{currentSeason.is_active ? '🟢 Active' : '📋 Completed'}</span>}
+            {isAdmin && <span className="badge-sunset">🔑 Admin</span>}
+          </div>
+        </div>
+        {seasons.length > 1 && (
+          <select value={selectedSeasonId || activeSeason?.id || ''} onChange={e => onSeasonChange(e.target.value)} className="select-field text-sm flex-shrink-0">
+            {seasons.map(s => <option key={s.id} value={s.id}>{s.name}{s.is_active ? ' (Active)' : ''}</option>)}
+          </select>
+        )}
+      </div>
+      {currentSeason && (
+        <div className="mt-4 pt-4 border-t border-sand-200 dark:border-navy-700 flex flex-wrap gap-4 text-sm text-gray-500 dark:text-gray-400">
+          <span>📅 {currentSeason.name}</span><span>Started: {formatDate(currentSeason.start_date)}</span>
+          <span className="capitalize">Format: {currentSeason.format.replace(/_/g, ' ')}</span>
+        </div>
+      )}
+    </div>
+  );
+}
+ENDOFFILE
+
+cat > src/components/arena/LeaderboardView.tsx << 'ENDOFFILE'
+'use client';
+import { useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { ChevronDown, ExternalLink } from 'lucide-react';
+import { AnimatedCounter } from '@/components/ui/AnimatedCounter';
+import { EloTierBadge } from '@/components/ui/EloTierBadge';
+import { cn } from '@/lib/utils';
+import type { Arena, Participant } from '@/types/database';
+import Link from 'next/link';
+
+export function LeaderboardView({ participants, arena, arenaId }: { participants: Participant[]; arena: Arena; arenaId: string }) {
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const sorted = [...participants].sort((a, b) => b.current_elo - a.current_elo);
+  const getRankStyle = (r: number) => r === 1 ? 'rank-gold' : r === 2 ? 'rank-silver' : r === 3 ? 'rank-bronze' : 'bg-gray-100 dark:bg-navy-700 text-gray-600 dark:text-gray-400';
+  if (sorted.length === 0) return <div className="glass-card p-8 text-center"><div className="text-4xl mb-3">🏟️</div><p className="text-gray-500">No participants yet.</p></div>;
+  return (
+    <div className="space-y-3">
+      {sorted.map((p, i) => {
+        const rank = i + 1, isExp = expandedId === p.id, total = p.wins + p.losses + p.ties;
+        return (
+          <motion.div key={p.id} layout initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }} className="glass-card overflow-hidden">
+            <button onClick={() => setExpandedId(isExp ? null : p.id)} className="w-full text-left p-4 flex items-center gap-3 sm:gap-4 hover:bg-white/30 dark:hover:bg-white/5 transition-colors">
+              <div className={cn('w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0', getRankStyle(rank))}>{rank}</div>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2"><span className="font-semibold text-gray-900 dark:text-white truncate">{p.name}</span><EloTierBadge elo={p.current_elo} size="sm" /></div>
+                <div className="flex items-center gap-3 text-xs text-gray-500 dark:text-gray-400 mt-0.5"><span>{p.wins}W-{p.losses}L-{p.ties}T</span><span>{p.matches_played} games</span></div>
+              </div>
+              <div className="text-right flex-shrink-0"><div className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white"><AnimatedCounter value={p.current_elo} /></div></div>
+              <ChevronDown className={cn('w-5 h-5 text-gray-400 transition-transform flex-shrink-0', isExp && 'rotate-180')} />
+            </button>
+            <AnimatePresence>
+              {isExp && (
+                <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
+                  <div className="px-4 pb-4 pt-2 border-t border-sand-200 dark:border-navy-700">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-center">
+                      <div className="p-2 rounded-lg bg-white/50 dark:bg-navy-800/50"><div className="text-xs text-gray-500">Win Rate</div><div className="text-lg font-bold">{total > 0 ? `${Math.round((p.wins/total)*100)}%` : '—'}</div></div>
+                      <div className="p-2 rounded-lg bg-white/50 dark:bg-navy-800/50"><div className="text-xs text-gray-500">ELO</div><div className="text-lg font-bold">{p.current_elo}</div></div>
+                      <div className="p-2 rounded-lg bg-white/50 dark:bg-navy-800/50"><div className="text-xs text-gray-500">Games</div><div className="text-lg font-bold">{p.matches_played}</div></div>
+                      <div className="p-2 rounded-lg bg-white/50 dark:bg-navy-800/50"><div className="text-xs text-gray-500">Tier</div><EloTierBadge elo={p.current_elo} showFlavor /></div>
+                    </div>
+                    <Link href={`/arena/${arenaId}/player/${p.id}`} className="mt-3 inline-flex items-center gap-1 text-sm text-ocean-600 dark:text-sunset-400 hover:underline">View full stats <ExternalLink className="w-3 h-3" /></Link>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </motion.div>
+        );
+      })}
+    </div>
+  );
+}
+ENDOFFILE
+
+cat > src/components/arena/BracketView.tsx << 'ENDOFFILE'
+'use client';
+import { EloChange } from '@/components/ui/EloChange';
+import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
+import { formatDateTime } from '@/lib/utils';
+import { cn } from '@/lib/utils';
+import type { Arena, Participant, Match, MatchParticipant } from '@/types/database';
+
+interface MWD extends Match { match_participants: (MatchParticipant & { participants?: Participant })[]; }
+
+export function BracketView({ matches, participants, arena, loading }: { matches: MWD[]; participants: Participant[]; arena: Arena; loading: boolean }) {
+  if (loading) return <div className="flex justify-center py-12"><LoadingSpinner text="Loading bracket..." /></div>;
+  const pMap = new Map(participants.map(p => [p.id, p]));
+  const bracketMatches = matches.filter(m => m.bracket_round !== null);
+  const completed = matches.filter(m => m.status === 'completed');
+
+  if (bracketMatches.length > 0) {
+    const rounds = new Map<number, MWD[]>();
+    bracketMatches.forEach(m => { const r = m.bracket_round!; if (!rounds.has(r)) rounds.set(r, []); rounds.get(r)!.push(m); });
+    return (
+      <div className="glass-card p-4 overflow-x-auto custom-scrollbar">
+        <div className="flex gap-8 min-w-max pb-4">
+          {Array.from(rounds.entries()).sort(([a],[b]) => a-b).map(([rn, rm]) => (
+            <div key={rn} className="flex flex-col gap-4 min-w-[260px]">
+              <h3 className="text-sm font-bold text-gray-500 dark:text-gray-400 text-center">Round {rn}</h3>
+              {rm.sort((a,b) => (a.bracket_position||0)-(b.bracket_position||0)).map(match => {
+                const t1 = match.match_participants?.filter(mp => mp.team_side === 'team1') || [];
+                const t2 = match.match_participants?.filter(mp => mp.team_side === 'team2') || [];
+                const getName = (t: typeof t1) => t.map(mp => pMap.get(mp.participant_id)?.name || 'TBD').join(' & ');
+                const done = match.status === 'completed';
+                return (
+                  <div key={match.id} className={cn('rounded-xl border-2 p-3', done ? 'bg-white/70 dark:bg-navy-800/70 border-sand-200 dark:border-navy-600' : 'bg-white/40 dark:bg-navy-800/40 border-dashed border-sand-300 dark:border-navy-700')}>
+                    <div className={cn('flex items-center justify-between p-2 rounded-lg', done && match.winner === 'team1' && 'bg-green-50 dark:bg-green-900/20')}>
+                      <span className={cn('font-medium text-sm truncate', done && match.winner === 'team1' ? 'text-green-700 dark:text-green-300 font-bold' : 'text-gray-700 dark:text-gray-300')}>{t1.length > 0 ? getName(t1) : 'TBD'}</span>
+                      <div className="flex items-center gap-2">{done && match.score_team1 !== null && <span className="font-bold">{match.score_team1}</span>}{done && t1[0] && t1[0].elo_change !== 0 && <EloChange change={t1[0].elo_change} size="sm" />}</div>
+                    </div>
+                    <div className="text-center text-xs text-gray-400 py-1">vs</div>
+                    <div className={cn('flex items-center justify-between p-2 rounded-lg', done && match.winner === 'team2' && 'bg-green-50 dark:bg-green-900/20')}>
+                      <span className={cn('font-medium text-sm truncate', done && match.winner === 'team2' ? 'text-green-700 dark:text-green-300 font-bold' : 'text-gray-700 dark:text-gray-300')}>{t2.length > 0 ? getName(t2) : 'TBD'}</span>
+                      <div className="flex items-center gap-2">{done && match.score_team2 !== null && <span className="font-bold">{match.score_team2}</span>}{done && t2[0] && t2[0].elo_change !== 0 && <EloChange change={t2[0].elo_change} size="sm" />}</div>
+                    </div>
+                    {!done && <div className="text-center mt-1"><span className="badge-gray text-xs">Upcoming</span></div>}
+                  </div>
+                );
+              })}
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (completed.length === 0) return <div className="glass-card p-8 text-center"><div className="text-4xl mb-3">📋</div><p className="text-gray-500">No completed matches yet. Check back soon! ⏳</p></div>;
+  return (
+    <div className="space-y-3">
+      {completed.map(match => {
+        const t1 = match.match_participants?.filter(mp => mp.team_side === 'team1') || [];
+        const t2 = match.match_participants?.filter(mp => mp.team_side === 'team2') || [];
+        const getName = (t: typeof t1) => t.map(mp => pMap.get(mp.participant_id)?.name || '?').join(' & ');
+        return (
+          <div key={match.id} className="glass-card p-4">
+            <div className="flex items-center justify-between gap-4">
+              <div className={cn('flex-1 text-right', match.winner === 'team1' && 'font-bold')}><div className={cn('text-lg', match.winner === 'team1' ? 'text-green-600 dark:text-green-400' : 'text-gray-700 dark:text-gray-300')}>{getName(t1)}</div>{t1.map(mp => <EloChange key={mp.id} change={mp.elo_change} size="sm" />)}</div>
+              <div className="flex-shrink-0 text-center px-4"><div className="text-2xl font-bold text-gray-900 dark:text-white">{match.score_team1 ?? 0} - {match.score_team2 ?? 0}</div></div>
+              <div className={cn('flex-1', match.winner === 'team2' && 'font-bold')}><div className={cn('text-lg', match.winner === 'team2' ? 'text-green-600 dark:text-green-400' : 'text-gray-700 dark:text-gray-300')}>{getName(t2)}</div>{t2.map(mp => <EloChange key={mp.id} change={mp.elo_change} size="sm" />)}</div>
+            </div>
+            <div className="text-xs text-gray-400 text-center mt-2">{formatDateTime(match.match_date)}</div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+ENDOFFILE
+
+cat > src/components/arena/MatchupsView.tsx << 'ENDOFFILE'
+'use client';
+import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
+import { predictWinProbability, predictEloChanges } from '@/lib/elo';
+import type { Arena, Participant, Match, MatchParticipant } from '@/types/database';
+
+interface MWD extends Match { match_participants: (MatchParticipant & { participants?: Participant })[]; }
+
+export function MatchupsView({ matches, participants, arena, loading }: { matches: MWD[]; participants: Participant[]; arena: Arena; loading: boolean }) {
+  if (loading) return <div className="flex justify-center py-12"><LoadingSpinner text="Loading matchups..." /></div>;
+  const pMap = new Map(participants.map(p => [p.id, p]));
+  const scheduled = matches.filter(m => m.status === 'scheduled');
+  if (scheduled.length === 0) return <div className="glass-card p-8 text-center"><div className="text-4xl mb-3">⏳</div><h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-1">No matches on deck</h3><p className="text-gray-500">Check back soon!</p></div>;
+  return (
+    <div className="space-y-4">
+      <p className="text-center text-sm text-gray-500">🔮 Here&apos;s what&apos;s on the line</p>
+      {scheduled.map(match => {
+        const t1 = match.match_participants?.filter(mp => mp.team_side === 'team1') || [];
+        const t2 = match.match_participants?.filter(mp => mp.team_side === 'team2') || [];
+        const t1Names = t1.map(mp => pMap.get(mp.participant_id)?.name || 'TBD');
+        const t2Names = t2.map(mp => pMap.get(mp.participant_id)?.name || 'TBD');
+        const elo1 = t1.length > 0 ? t1.reduce((s, mp) => s + (pMap.get(mp.participant_id)?.current_elo || 1000), 0) / t1.length : 1000;
+        const elo2 = t2.length > 0 ? t2.reduce((s, mp) => s + (pMap.get(mp.participant_id)?.current_elo || 1000), 0) / t2.length : 1000;
+        const pred = predictWinProbability(elo1, elo2);
+        const ep = predictEloChanges(elo1, elo2, arena.k_factor, match.match_weight);
+        return (
+          <div key={match.id} className="glass-card p-6">
+            <div className="flex items-center justify-between gap-4">
+              <div className="text-center flex-1"><div className="text-lg font-bold text-gray-900 dark:text-white">{t1Names.join(' & ')}</div><div className="text-sm text-ocean-600 dark:text-sunset-400 font-medium">{Math.round(elo1)} ELO</div></div>
+              <div className="text-xl font-bold text-gray-400 px-4">VS</div>
+              <div className="text-center flex-1"><div className="text-lg font-bold text-gray-900 dark:text-white">{t2Names.join(' & ')}</div><div className="text-sm text-ocean-600 dark:text-sunset-400 font-medium">{Math.round(elo2)} ELO</div></div>
+            </div>
+            <div className="mt-4"><div className="flex justify-between text-xs font-medium mb-1"><span className="text-ocean-600 dark:text-sunset-400">{pred.team1Probability}%</span><span className="text-gray-400">Win Probability</span><span className="text-ocean-600 dark:text-sunset-400">{pred.team2Probability}%</span></div>
+              <div className="h-3 rounded-full overflow-hidden flex bg-gray-200 dark:bg-navy-700"><div className="bg-ocean-500 dark:bg-sunset-500" style={{width:`${pred.team1Probability}%`}} /><div className="bg-ocean-300 dark:bg-sunset-300" style={{width:`${pred.team2Probability}%`}} /></div>
+            </div>
+            <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
+              <div className="p-2 rounded-lg bg-white/50 dark:bg-navy-800/50"><span className="text-gray-500">If {t1Names[0]} wins:</span><div className="flex gap-3 mt-1"><span className="elo-gain">+{ep.ifTeam1Wins.change1}</span><span className="elo-loss">{ep.ifTeam1Wins.change2}</span></div></div>
+              <div className="p-2 rounded-lg bg-white/50 dark:bg-navy-800/50"><span className="text-gray-500">If {t2Names[0]} wins:</span><div className="flex gap-3 mt-1"><span className="elo-loss">{ep.ifTeam2Wins.change1}</span><span className="elo-gain">+{ep.ifTeam2Wins.change2}</span></div></div>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+ENDOFFILE
+
+cat > src/components/arena/EloChart.tsx << 'ENDOFFILE'
+'use client';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine } from 'recharts';
+import { useThemeStore } from '@/stores/theme';
+import type { EloHistory } from '@/types/database';
+
+export function EloChart({ eloHistory }: { eloHistory: EloHistory[] }) {
+  const { isDark } = useThemeStore();
+  if (eloHistory.length < 2) return <div className="h-48 flex items-center justify-center text-gray-400">Not enough data yet. Play more matches!</div>;
+  const data = eloHistory.map((h, i) => ({ idx: i + 1, elo: h.elo_value, date: new Date(h.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) }));
+  const minE = Math.min(...data.map(d => d.elo)) - 50, maxE = Math.max(...data.map(d => d.elo)) + 50;
+  return (
+    <div className="h-64 sm:h-80">
+      <ResponsiveContainer width="100%" height="100%">
+        <LineChart data={data} margin={{ top: 5, right: 20, left: 10, bottom: 5 }}>
+          <CartesianGrid strokeDasharray="3 3" stroke={isDark ? '#1E3A5F' : '#E8D5B8'} opacity={0.5} />
+          <XAxis dataKey="date" tick={{ fontSize: 11, fill: isDark ? '#9CA3AF' : '#6B7280' }} tickLine={false} />
+          <YAxis domain={[minE, maxE]} tick={{ fontSize: 11, fill: isDark ? '#9CA3AF' : '#6B7280' }} tickLine={false} />
+          <Tooltip contentStyle={{ backgroundColor: isDark ? '#14253C' : '#FFF', border: `1px solid ${isDark ? '#1E3A5F' : '#E8D5B8'}`, borderRadius: '12px' }} />
+          <ReferenceLine y={1000} stroke={isDark ? '#4B5563' : '#9CA3AF'} strokeDasharray="4 4" />
+          <Line type="monotone" dataKey="elo" stroke={isDark ? '#F97316' : '#0EA5E9'} strokeWidth={2.5} dot={{ r: 3, fill: isDark ? '#F97316' : '#0EA5E9' }} activeDot={{ r: 6, strokeWidth: 2, stroke: '#fff' }} />
+        </LineChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+ENDOFFILE
+
+# ============================================
+# CREATE WIZARD COMPONENTS
+# ============================================
+echo "🧙 Creating wizard components..."
+
+cat > src/components/create/StepMode.tsx << 'ENDOFFILE'
+'use client';
+import { Users, User, Shuffle } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import type { ArenaMode } from '@/types/database';
+
+const MODES: { value: ArenaMode; label: string; desc: string; icon: React.ReactNode; emoji: string }[] = [
+  { value: 'individual_performance', label: 'Individual Performance', desc: 'Rate individuals based on custom stats. Great for academics, fitness tracking, or skill ratings.', icon: <User className="w-6 h-6" />, emoji: '📊' },
+  { value: 'team_vs_team', label: 'Team vs. Team', desc: 'Classic matchups — teams face off and ELO adjusts based on who you beat.', icon: <Users className="w-6 h-6" />, emoji: '⚔️' },
+  { value: 'individual_random_teams', label: 'Individual Rating, Random Teams', desc: 'Players get shuffled into new teams each round. The system rates individuals, not teams.', icon: <Shuffle className="w-6 h-6" />, emoji: '🔀' },
+];
+
+export function StepMode({ data, updateData }: { data: any; updateData: (u: any) => void }) {
+  return (
+    <div className="space-y-6">
+      <div><label className="input-label">Arena Name <span className="text-red-500">*</span></label><input type="text" value={data.name} onChange={e => updateData({ name: e.target.value })} placeholder="e.g., Sunday Spikeball League" className="input-field" maxLength={100} /></div>
+      <div><label className="input-label">Description (optional)</label><textarea value={data.description} onChange={e => updateData({ description: e.target.value })} placeholder="What's this arena all about?" className="input-field resize-none h-20" maxLength={500} /></div>
+      <div>
+        <label className="input-label">Arena Mode <span className="text-red-500">*</span></label>
+        <div className="space-y-3 mt-2">
+          {MODES.map(mode => (
+            <button key={mode.value} onClick={() => updateData({ mode: mode.value })} className={cn('w-full text-left p-4 rounded-xl border-2 transition-all', data.mode === mode.value ? 'border-ocean-500 dark:border-sunset-500 bg-ocean-50 dark:bg-sunset-900/20' : 'border-transparent bg-white/50 dark:bg-navy-800/50 hover:bg-white/80 dark:hover:bg-navy-800/80')}>
+              <div className="flex items-start gap-3">
+                <div className={cn('flex-shrink-0 w-10 h-10 rounded-lg flex items-center justify-center', data.mode === mode.value ? 'bg-ocean-100 dark:bg-sunset-900/40 text-ocean-600 dark:text-sunset-400' : 'bg-gray-100 dark:bg-navy-700 text-gray-500')}>{mode.icon}</div>
+                <div className="flex-1"><div className="flex items-center gap-2"><span className="font-semibold text-gray-900 dark:text-white">{mode.label}</span><span>{mode.emoji}</span></div><p className="text-sm text-gray-500 mt-1">{mode.desc}</p></div>
+              </div>
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+ENDOFFILE
+
+cat > src/components/create/StepParticipants.tsx << 'ENDOFFILE'
+'use client';
+import { Plus, Trash2, GripVertical } from 'lucide-react';
+
+export function StepParticipants({ data, updateData }: { data: any; updateData: (u: any) => void }) {
+  const isTeam = data.mode === 'team_vs_team';
+  const label = isTeam ? 'Team' : 'Player';
+  const add = () => updateData({ participants: [...data.participants, { name: '', roster: [] }] });
+  const remove = (i: number) => { if (data.participants.length <= 2) return; updateData({ participants: data.participants.filter((_: any, idx: number) => idx !== i) }); };
+  const update = (i: number, name: string) => { const u = [...data.participants]; u[i] = { ...u[i], name }; updateData({ participants: u }); };
+  const valid = data.participants.filter((p: any) => p.name.trim()).length;
+  return (
+    <div className="space-y-4">
+      <p className="text-sm text-gray-500">Add at least 2 {isTeam ? 'teams' : 'players'}. Everyone starts at <span className="font-semibold text-ocean-600 dark:text-sunset-400">1000 ELO</span>.</p>
+      <div className="space-y-3">
+        {data.participants.map((p: any, i: number) => (
+          <div key={i} className="flex items-center gap-2">
+            <GripVertical className="w-4 h-4 text-gray-300 cursor-grab" />
+            <span className="text-xs text-gray-400 w-6">#{i+1}</span>
+            <input type="text" value={p.name} onChange={e => update(i, e.target.value)} placeholder={`${label} name...`} className="input-field flex-1" maxLength={50} />
+            <button onClick={() => remove(i)} disabled={data.participants.length <= 2} className="btn-ghost p-2 text-gray-400 hover:text-red-500 disabled:opacity-30"><Trash2 className="w-4 h-4" /></button>
+          </div>
+        ))}
+      </div>
+      <button onClick={add} className="btn-secondary w-full inline-flex items-center justify-center gap-2"><Plus className="w-4 h-4" /> Add {label}</button>
+      <div className="text-sm text-gray-500 text-center">{valid} named{valid < 2 && <span className="text-red-500 ml-1">(need at least 2)</span>}</div>
+    </div>
+  );
+}
+ENDOFFILE
+
+cat > src/components/create/StepSettings.tsx << 'ENDOFFILE'
+'use client';
+import { Plus, Trash2, Info } from 'lucide-react';
+import { Tooltip } from '@/components/ui/Tooltip';
+
+export function StepSettings({ data, updateData }: { data: any; updateData: (u: any) => void }) {
+  const isA = data.mode === 'individual_performance', isB = data.mode === 'team_vs_team', isC = data.mode === 'individual_random_teams';
+  const totalW = data.rating_factors.reduce((s: number, f: any) => s + f.weight, 0);
+  const addF = () => updateData({ rating_factors: [...data.rating_factors, { name: '', weight: Math.max(0, 100 - totalW), input_type: 'number' }] });
+  const removeF = (i: number) => { if (data.rating_factors.length <= 1) return; updateData({ rating_factors: data.rating_factors.filter((_: any, idx: number) => idx !== i) }); };
+  const updateF = (i: number, field: string, val: any) => { const u = [...data.rating_factors]; u[i] = { ...u[i], [field]: val }; updateData({ rating_factors: u }); };
+  return (
+    <div className="space-y-6">
+      <div className="space-y-4">
+        <h3 className="text-lg font-semibold text-gray-800 dark:text-gray-200">Rating Settings</h3>
+        <div>
+          <div className="flex items-center"><label className="input-label mb-0">K-Factor: {data.k_factor}</label><Tooltip text="Controls how much each match moves ratings. 16=stable, 32=standard, 64=wild." /></div>
+          <input type="range" min="8" max="64" value={data.k_factor} onChange={e => updateData({ k_factor: parseInt(e.target.value) })} className="w-full mt-2 accent-ocean-500 dark:accent-sunset-500" />
+          <div className="flex justify-between text-xs text-gray-400"><span>8 (Stable)</span><span>32 (Standard)</span><span>64 (Wild)</span></div>
+        </div>
+        <div><div className="flex items-center"><label className="input-label mb-0">Provisional Period</label><Tooltip text="Matches before rating stabilizes. Ratings move more during this period." /></div><input type="number" min="0" max="50" value={data.provisional_period} onChange={e => updateData({ provisional_period: parseInt(e.target.value) || 0 })} className="input-field mt-1 w-32" /></div>
+        <div>
+          <div className="flex items-center gap-3"><label className="input-label mb-0">ELO Decay</label>
+            <button onClick={() => updateData({ elo_decay_enabled: !data.elo_decay_enabled })} className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${data.elo_decay_enabled ? 'bg-ocean-500 dark:bg-sunset-500' : 'bg-gray-300 dark:bg-navy-600'}`}><span className={`inline-block h-4 w-4 rounded-full bg-white transition-transform ${data.elo_decay_enabled ? 'translate-x-6' : 'translate-x-1'}`} /></button>
+          </div>
+          {data.elo_decay_enabled && <div className="mt-3 ml-4 space-y-3 p-3 rounded-lg bg-white/50 dark:bg-navy-800/50"><div><label className="input-label">Points lost per period</label><input type="number" min="1" value={data.elo_decay_rate} onChange={e => updateData({ elo_decay_rate: parseInt(e.target.value) || 10 })} className="input-field w-32" /></div><div><label className="input-label">Days before decay</label><input type="number" min="1" value={data.elo_decay_threshold_days} onChange={e => updateData({ elo_decay_threshold_days: parseInt(e.target.value) || 14 })} className="input-field w-32" /></div></div>}
+        </div>
+        <div className="flex items-start gap-2 p-3 rounded-lg bg-ocean-50 dark:bg-navy-800/50"><Info className="w-4 h-4 text-ocean-500 dark:text-sunset-400 mt-0.5 flex-shrink-0" /><p className="text-sm text-gray-600 dark:text-gray-300"><strong>Tie Handling:</strong> Ties count as a win for both sides.</p></div>
+      </div>
+      {isB && <div className="space-y-3"><h3 className="text-lg font-semibold">Team Settings</h3><div className="flex items-center gap-3"><label className="input-label mb-0">Match Value Weighting</label><button onClick={() => updateData({ match_value_weighting_enabled: !data.match_value_weighting_enabled })} className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${data.match_value_weighting_enabled ? 'bg-ocean-500 dark:bg-sunset-500' : 'bg-gray-300 dark:bg-navy-600'}`}><span className={`inline-block h-4 w-4 rounded-full bg-white transition-transform ${data.match_value_weighting_enabled ? 'translate-x-6' : 'translate-x-1'}`} /></button></div></div>}
+      {isC && <div className="p-4 rounded-xl bg-ocean-50 dark:bg-navy-800/50"><h3 className="font-semibold mb-2">🔀 Teammate Adjustment</h3><p className="text-sm text-gray-600 dark:text-gray-300">ELO is calculated per individual. Winning with weaker teammates = bigger boost. Losing with stronger teammates = bigger penalty.</p></div>}
+      {isA && (
+        <div className="space-y-4">
+          <h3 className="text-lg font-semibold">Custom Rating Factors</h3>
+          <p className="text-sm text-gray-500">Define stats that contribute to ELO. Weights must total 100%.</p>
+          <div className="space-y-3">
+            {data.rating_factors.map((f: any, i: number) => (
+              <div key={i} className="flex flex-wrap items-center gap-2 p-3 rounded-lg bg-white/50 dark:bg-navy-800/50">
+                <input type="text" value={f.name} onChange={e => updateF(i, 'name', e.target.value)} placeholder="Factor name" className="input-field flex-1 min-w-[150px]" />
+                <div className="flex items-center gap-1"><input type="number" min="0" max="100" value={f.weight} onChange={e => updateF(i, 'weight', parseInt(e.target.value) || 0)} className="input-field w-20 text-center" /><span className="text-sm text-gray-500">%</span></div>
+                <select value={f.input_type} onChange={e => updateF(i, 'input_type', e.target.value)} className="select-field w-36"><option value="number">Number</option><option value="percentage">Percentage</option><option value="multiplier">Multiplier (1x-5x)</option></select>
+                <button onClick={() => removeF(i)} disabled={data.rating_factors.length <= 1} className="btn-ghost p-2 text-gray-400 hover:text-red-500 disabled:opacity-30"><Trash2 className="w-4 h-4" /></button>
+              </div>
+            ))}
+          </div>
+          <button onClick={addF} className="btn-secondary inline-flex items-center gap-2"><Plus className="w-4 h-4" /> Add Factor</button>
+          <div className={`text-sm font-medium ${Math.abs(totalW - 100) < 0.01 ? 'text-green-600' : 'text-red-500'}`}>Total: {totalW}%{totalW < 100 && ` — ${100-totalW}% left`}{Math.abs(totalW-100) < 0.01 && ' ✓'}</div>
+        </div>
+      )}
+    </div>
+  );
+}
+ENDOFFILE
+
+cat > src/components/create/StepSeason.tsx << 'ENDOFFILE'
+'use client';
+import { cn } from '@/lib/utils';
+import type { SeasonFormat } from '@/types/database';
+const FORMATS: { value: SeasonFormat; label: string; desc: string; icon: string }[] = [
+  { value: 'single_elimination', label: 'Single Elimination', desc: 'Lose once, you\'re out.', icon: '🏆' },
+  { value: 'double_elimination', label: 'Double Elimination', desc: 'Two losses to be eliminated.', icon: '🔄' },
+  { value: 'round_robin', label: 'Round Robin', desc: 'Everyone plays everyone.', icon: '🔁' },
+  { value: 'free_play', label: 'Free Play', desc: 'Log matches as they happen.', icon: '🎯' },
+  { value: 'custom', label: 'Custom', desc: 'Admin sets all matchups.', icon: '✏️' },
+];
+
+export function StepSeason({ data, updateData }: { data: any; updateData: (u: any) => void }) {
+  return (
+    <div className="space-y-6">
+      <div><label className="input-label">Season Name <span className="text-red-500">*</span></label><input type="text" value={data.season_name} onChange={e => updateData({ season_name: e.target.value })} placeholder="e.g., Spring 2025" className="input-field" /></div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div><label className="input-label">Start Date</label><input type="date" value={data.season_start_date} onChange={e => updateData({ season_start_date: e.target.value })} className="input-field" /></div>
+        <div><label className="input-label">End Date (optional)</label><input type="date" value={data.season_end_date} onChange={e => updateData({ season_end_date: e.target.value })} className="input-field" /></div>
+      </div>
+      <div><label className="input-label">Match Format <span className="text-red-500">*</span></label>
+        <div className="space-y-2 mt-2">{FORMATS.map(f => (
+          <button key={f.value} onClick={() => updateData({ season_format: f.value })} className={cn('w-full text-left p-3 rounded-xl border-2 transition-all flex items-center gap-3', data.season_format === f.value ? 'border-ocean-500 dark:border-sunset-500 bg-ocean-50 dark:bg-sunset-900/20' : 'border-transparent bg-white/50 dark:bg-navy-800/50')}>
+            <span className="text-2xl">{f.icon}</span><div><span className="font-semibold text-sm">{f.label}</span><p className="text-xs text-gray-500">{f.desc}</p></div>
+          </button>
+        ))}</div>
+      </div>
+    </div>
+  );
+}
+ENDOFFILE
+
+cat > src/components/create/StepReview.tsx << 'ENDOFFILE'
+'use client';
+const ML = { individual_performance: 'Individual Performance', team_vs_team: 'Team vs. Team', individual_random_teams: 'Individual — Random Teams' } as any;
+const FL = { single_elimination: 'Single Elimination', double_elimination: 'Double Elimination', round_robin: 'Round Robin', free_play: 'Free Play', custom: 'Custom' } as any;
+
+export function StepReview({ data }: { data: any }) {
+  const ps = data.participants.filter((p: any) => p.name.trim());
+  return (
+    <div className="space-y-6">
+      <p className="text-gray-500">Review everything before launch.</p>
+      <div className="p-4 rounded-xl bg-white/50 dark:bg-navy-800/50 space-y-2"><h3 className="font-semibold">🏟️ Arena</h3><div className="text-sm"><p><span className="text-gray-500">Name:</span> <strong>{data.name}</strong></p><p><span className="text-gray-500">Mode:</span> {ML[data.mode] || '—'}</p></div></div>
+      <div className="p-4 rounded-xl bg-white/50 dark:bg-navy-800/50 space-y-2"><h3 className="font-semibold">👥 Participants ({ps.length})</h3><div className="flex flex-wrap gap-2">{ps.map((p: any, i: number) => <span key={i} className="badge-ocean">{p.name}</span>)}</div></div>
+      <div className="p-4 rounded-xl bg-white/50 dark:bg-navy-800/50 space-y-2"><h3 className="font-semibold">⚙️ Settings</h3><div className="text-sm"><p>K-Factor: <strong>{data.k_factor}</strong></p><p>Provisional: <strong>{data.provisional_period} matches</strong></p><p>Decay: <strong>{data.elo_decay_enabled ? 'On' : 'Off'}</strong></p></div></div>
+      <div className="p-4 rounded-xl bg-white/50 dark:bg-navy-800/50 space-y-2"><h3 className="font-semibold">📅 Season</h3><div className="text-sm"><p><span className="text-gray-500">Name:</span> <strong>{data.season_name}</strong></p><p><span className="text-gray-500">Format:</span> {FL[data.season_format] || '—'}</p></div></div>
+    </div>
+  );
+}
+ENDOFFILE
+
+cat > src/components/create/StepSuccess.tsx << 'ENDOFFILE'
+'use client';
+import { useEffect } from 'react';
+import { motion } from 'framer-motion';
+import { useRouter } from 'next/navigation';
+import { CopyButton } from '@/components/ui/CopyButton';
+import { AlertTriangle, ExternalLink } from 'lucide-react';
+import confetti from 'canvas-confetti';
+import { getBaseUrl } from '@/lib/utils';
+
+export function StepSuccess({ arena }: { arena: { arena_id: string; admin_token: string; public_url: string; admin_url: string } }) {
+  const router = useRouter();
+  const base = getBaseUrl();
+  const pubUrl = `${base}${arena.public_url}`, admUrl = `${base}${arena.admin_url}`;
+  useEffect(() => { confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 }, colors: ['#0EA5E9', '#F97316', '#22C55E', '#EAB308', '#EC4899'] }); }, []);
+  return (
+    <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="glass-card p-8 text-center space-y-6">
+      <div className="text-6xl">🎉</div>
+      <h2 className="text-3xl font-bold text-gray-900 dark:text-white">Game time! Your arena is live!</h2>
+      <div className="text-left space-y-2"><label className="text-sm font-semibold text-gray-700 dark:text-gray-300">📢 Public Link</label><div className="flex items-center gap-2 p-3 rounded-xl bg-white/80 dark:bg-navy-800/80 border border-sand-300 dark:border-navy-600"><code className="flex-1 text-sm break-all text-ocean-600 dark:text-sunset-400">{pubUrl}</code><CopyButton text={pubUrl} /></div></div>
+      <div className="text-left space-y-2"><label className="text-sm font-semibold text-gray-700 dark:text-gray-300">🔑 Admin Link</label><div className="flex items-center gap-2 p-3 rounded-xl bg-white/80 dark:bg-navy-800/80 border border-sand-300 dark:border-navy-600"><code className="flex-1 text-sm break-all text-ocean-600 dark:text-sunset-400">{admUrl}</code><CopyButton text={admUrl} /></div></div>
+      <div className="flex items-start gap-3 p-4 rounded-xl bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800"><AlertTriangle className="w-5 h-5 text-yellow-600 flex-shrink-0 mt-0.5" /><div className="text-left text-sm"><p className="font-semibold text-yellow-800 dark:text-yellow-300">Save your admin link!</p><p className="text-yellow-700 dark:text-yellow-400 mt-1">It&apos;s the only way to manage your arena. No accounts or passwords.</p></div></div>
+      <button onClick={() => router.push(arena.admin_url)} className="btn-primary text-lg inline-flex items-center gap-2">Go to your arena <ExternalLink className="w-5 h-5" /></button>
+    </motion.div>
+  );
+}
+ENDOFFILE
+
+# ============================================
+# ADMIN COMPONENTS
+# ============================================
+echo "🔑 Creating admin components..."
+
+cat > src/components/admin/AdminToolbar.tsx << 'ENDOFFILE'
+'use client';
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { Plus, Users, Settings, Calendar, Trash2, Share2, RefreshCw, Link as LinkIcon } from 'lucide-react';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { CopyButton } from '@/components/ui/CopyButton';
+import { getPublicArenaUrl, getAdminArenaUrl } from '@/lib/utils';
+import { toast } from 'sonner';
+import type { Arena } from '@/types/database';
+
+export function AdminToolbar({ arena, onLogMatch, onManageParticipants, onSettings, onNewSeason, adminToken, onRefresh }: {
+  arena: Arena; onLogMatch: () => void; onManageParticipants: () => void; onSettings: () => void; onNewSeason: () => void; adminToken: string; onRefresh: () => void;
+}) {
+  const router = useRouter();
+  const [showDel, setShowDel] = useState(false);
+  const [showShare, setShowShare] = useState(false);
+  const handleDelete = async () => { try { const r = await fetch(`/api/arenas/${arena.id}`, { method: 'DELETE', headers: { 'x-admin-token': adminToken } }); if (!r.ok) throw new Error(); toast.success('Arena deleted.'); router.push('/'); } catch { toast.error('Failed to delete.'); } };
+  return (
+    <>
+      <div className="mt-4 glass-card p-4">
+        <div className="flex items-center gap-2 mb-3"><div className="w-2 h-2 rounded-full bg-sunset-500 animate-pulse" /><span className="text-sm font-semibold text-gray-700 dark:text-gray-300">Admin Controls</span></div>
+        <div className="flex flex-wrap gap-2">
+          <button onClick={onLogMatch} className="btn-primary text-sm px-4 py-2 inline-flex items-center gap-1.5"><Plus className="w-4 h-4" /> Log a Match</button>
+          <button onClick={onManageParticipants} className="btn-secondary text-sm px-4 py-2 inline-flex items-center gap-1.5"><Users className="w-4 h-4" /> Manage {arena.mode === 'team_vs_team' ? 'Teams' : 'Players'}</button>
+          <button onClick={onNewSeason} className="btn-secondary text-sm px-4 py-2 inline-flex items-center gap-1.5"><Calendar className="w-4 h-4" /> New Season</button>
+          <button onClick={onSettings} className="btn-secondary text-sm px-4 py-2 inline-flex items-center gap-1.5"><Settings className="w-4 h-4" /> Settings</button>
+          <button onClick={() => setShowShare(!showShare)} className="btn-secondary text-sm px-4 py-2 inline-flex items-center gap-1.5"><Share2 className="w-4 h-4" /> Share</button>
+          <button onClick={onRefresh} className="btn-ghost text-sm px-3 py-2 inline-flex items-center gap-1.5"><RefreshCw className="w-4 h-4" /></button>
+          <button onClick={() => setShowDel(true)} className="btn-ghost text-sm px-3 py-2 text-red-500 inline-flex items-center gap-1.5"><Trash2 className="w-4 h-4" /> Delete</button>
+        </div>
+        {showShare && (<div className="mt-4 space-y-3 p-4 rounded-xl bg-white/50 dark:bg-navy-800/50">
+          <div><label className="text-xs font-semibold text-gray-500 flex items-center gap-1"><LinkIcon className="w-3 h-3" /> Public</label><div className="flex items-center gap-2 mt-1"><code className="flex-1 text-xs break-all text-ocean-600 dark:text-sunset-400 bg-white/80 dark:bg-navy-900/80 p-2 rounded">{getPublicArenaUrl(arena.id)}</code><CopyButton text={getPublicArenaUrl(arena.id)} className="text-xs" /></div></div>
+          <div><label className="text-xs font-semibold text-gray-500 flex items-center gap-1"><LinkIcon className="w-3 h-3" /> Admin</label><div className="flex items-center gap-2 mt-1"><code className="flex-1 text-xs break-all text-ocean-600 dark:text-sunset-400 bg-white/80 dark:bg-navy-900/80 p-2 rounded">{getAdminArenaUrl(arena.id, adminToken)}</code><CopyButton text={getAdminArenaUrl(arena.id, adminToken)} className="text-xs" /></div></div>
+        </div>)}
+      </div>
+      <ConfirmDialog isOpen={showDel} onClose={() => setShowDel(false)} onConfirm={handleDelete} title="Calling it a day?" message="This will permanently delete your arena and all data. This can't be undone." confirmText="Delete Arena" dangerous requireTyping={arena.name} />
+    </>
+  );
+}
+ENDOFFILE
+
+cat > src/components/admin/LogMatchModal.tsx << 'ENDOFFILE'
+'use client';
+import { useState } from 'react';
+import { Modal } from '@/components/ui/Modal';
+import { toast } from 'sonner';
+import { predictEloChanges } from '@/lib/elo';
+import { EloChange } from '@/components/ui/EloChange';
+import type { Arena, Participant } from '@/types/database';
+
+export function LogMatchModal({ isOpen, onClose, arena, participants, seasonId, adminToken, onComplete }: {
+  isOpen: boolean; onClose: () => void; arena: Arena; participants: Participant[]; seasonId: string; adminToken: string; onComplete: () => void;
+}) {
+  const [t1, setT1] = useState<string[]>([]); const [t2, setT2] = useState<string[]>([]);
+  const [s1, setS1] = useState(''); const [s2, setS2] = useState(''); const [sub, setSub] = useState(false);
+  const avail1 = participants.filter(p => !t2.includes(p.id));
+  const avail2 = participants.filter(p => !t1.includes(p.id));
+  const getAvg = (ids: string[]) => ids.length === 0 ? 1000 : ids.reduce((s, id) => s + (participants.find(p => p.id === id)?.current_elo || 1000), 0) / ids.length;
+  const e1 = getAvg(t1), e2 = getAvg(t2);
+  const pred = t1.length > 0 && t2.length > 0 ? predictEloChanges(e1, e2, arena.k_factor) : null;
+  const toggle = (side: 'team1' | 'team2', id: string) => {
+    if (side === 'team1') setT1(t1.includes(id) ? t1.filter(i => i !== id) : [...t1, id]);
+    else setT2(t2.includes(id) ? t2.filter(i => i !== id) : [...t2, id]);
+  };
+  const submit = async () => {
+    if (!t1.length || !t2.length || !s1 || !s2) { toast.error('Fill in all fields'); return; }
+    setSub(true);
+    try {
+      const r = await fetch(`/api/arenas/${arena.id}/matches`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-token': adminToken },
+        body: JSON.stringify({ season_id: seasonId, team1_participant_ids: t1, team2_participant_ids: t2, score_team1: parseInt(s1), score_team2: parseInt(s2), auto_complete: true }) });
+      if (!r.ok) throw new Error((await r.json()).error);
+      toast.success(parseInt(s1) > parseInt(s2) ? 'And the crowd goes wild! 🎉' : parseInt(s2) > parseInt(s1) ? 'Tough loss, but the comeback starts now 💪' : "Nobody went home empty-handed! 🤝");
+      setT1([]); setT2([]); setS1(''); setS2(''); onComplete(); onClose();
+    } catch (e) { toast.error(`Foul ball! ${e instanceof Error ? e.message : 'Something went wrong.'}`); } finally { setSub(false); }
+  };
+  return (
+    <Modal isOpen={isOpen} onClose={onClose} title="Log a Match 🏐" size="lg">
+      <div className="space-y-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div><label className="input-label">Team 1</label><div className="space-y-1 max-h-48 overflow-y-auto">{avail1.map(p => (
+            <button key={p.id} onClick={() => toggle('team1', p.id)} className={`w-full text-left p-2 rounded-lg text-sm flex justify-between ${t1.includes(p.id) ? 'bg-ocean-100 dark:bg-ocean-900/30 text-ocean-700 dark:text-ocean-300 font-medium' : 'bg-white/50 dark:bg-navy-800/50'}`}>
+              <span>{p.name}</span><span className="text-xs text-gray-400">{p.current_elo}</span></button>
+          ))}</div></div>
+          <div><label className="input-label">Team 2</label><div className="space-y-1 max-h-48 overflow-y-auto">{avail2.map(p => (
+            <button key={p.id} onClick={() => toggle('team2', p.id)} className={`w-full text-left p-2 rounded-lg text-sm flex justify-between ${t2.includes(p.id) ? 'bg-ocean-100 dark:bg-ocean-900/30 text-ocean-700 dark:text-ocean-300 font-medium' : 'bg-white/50 dark:bg-navy-800/50'}`}>
+              <span>{p.name}</span><span className="text-xs text-gray-400">{p.current_elo}</span></button>
+          ))}</div></div>
+        </div>
+        <div className="grid grid-cols-2 gap-4">
+          <div><label className="input-label">Team 1 Score</label><input type="number" min="0" value={s1} onChange={e => setS1(e.target.value)} className="input-field text-center text-lg font-bold" placeholder="0" /></div>
+          <div><label className="input-label">Team 2 Score</label><input type="number" min="0" value={s2} onChange={e => setS2(e.target.value)} className="input-field text-center text-lg font-bold" placeholder="0" /></div>
+        </div>
+        {pred && s1 && s2 && <div className="p-4 rounded-xl bg-ocean-50 dark:bg-navy-800/50"><h4 className="text-sm font-semibold mb-2">📊 ELO Preview</h4><div className="grid grid-cols-2 gap-2 text-sm">
+          <div><span className="text-gray-500">Team 1:</span> <EloChange change={parseInt(s1)>parseInt(s2)?pred.ifTeam1Wins.change1:parseInt(s2)>parseInt(s1)?pred.ifTeam2Wins.change1:pred.ifTie.change1} size="sm" /></div>
+          <div><span className="text-gray-500">Team 2:</span> <EloChange change={parseInt(s1)>parseInt(s2)?pred.ifTeam1Wins.change2:parseInt(s2)>parseInt(s1)?pred.ifTeam2Wins.change2:pred.ifTie.change2} size="sm" /></div>
+        </div></div>}
+        <div className="flex justify-end gap-3"><button onClick={onClose} className="btn-secondary">Cancel</button><button onClick={submit} disabled={sub||!t1.length||!t2.length||!s1||!s2} className="btn-primary">{sub ? 'Submitting...' : 'Submit Results 🏆'}</button></div>
+      </div>
+    </Modal>
+  );
+}
+ENDOFFILE
+
+cat > src/components/admin/ManageParticipantsModal.tsx << 'ENDOFFILE'
+'use client';
+import { useState } from 'react';
+import { Modal } from '@/components/ui/Modal';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { Edit2, Trash2, Plus, Check, X } from 'lucide-react';
+import { toast } from 'sonner';
+import type { Arena, Participant } from '@/types/database';
+
+export function ManageParticipantsModal({ isOpen, onClose, arena, participants, adminToken, onComplete }: {
+  isOpen: boolean; onClose: () => void; arena: Arena; participants: Participant[]; adminToken: string; onComplete: () => void;
+}) {
+  const [editId, setEditId] = useState<string|null>(null); const [editName, setEditName] = useState('');
+  const [newName, setNewName] = useState(''); const [delTarget, setDelTarget] = useState<Participant|null>(null);
+  const isTeam = arena.mode === 'team_vs_team'; const label = isTeam ? 'Team' : 'Player';
+  const hdrs = { 'Content-Type': 'application/json', 'x-admin-token': adminToken };
+  const handleAdd = async () => { if (!newName.trim()) return; try { const r = await fetch(`/api/arenas/${arena.id}/participants`, { method: 'POST', headers: hdrs, body: JSON.stringify({ name: newName.trim(), type: isTeam ? 'team' : 'player' }) }); if (!r.ok) throw new Error(); toast.success(`${label} added!`); setNewName(''); onComplete(); } catch { toast.error('Failed to add.'); } };
+  const handleRename = async (id: string) => { if (!editName.trim()) return; try { const r = await fetch(`/api/arenas/${arena.id}/participants/${id}`, { method: 'PUT', headers: hdrs, body: JSON.stringify({ name: editName.trim() }) }); if (!r.ok) throw new Error(); toast.success('Renamed!'); setEditId(null); onComplete(); } catch { toast.error('Failed.'); } };
+  const handleDel = async () => { if (!delTarget) return; try { const r = await fetch(`/api/arenas/${arena.id}/participants/${delTarget.id}`, { method: 'DELETE', headers: hdrs }); if (!r.ok) throw new Error(); toast.success('Removed.'); setDelTarget(null); onComplete(); } catch { toast.error('Failed.'); } };
+  return (<>
+    <Modal isOpen={isOpen} onClose={onClose} title={`Manage ${isTeam?'Teams':'Players'}`} size="md">
+      <div className="space-y-4">
+        <div className="flex gap-2"><input type="text" value={newName} onChange={e => setNewName(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleAdd()} placeholder={`New ${label.toLowerCase()}...`} className="input-field flex-1" /><button onClick={handleAdd} disabled={!newName.trim()} className="btn-primary px-4"><Plus className="w-4 h-4" /></button></div>
+        <div className="space-y-2 max-h-96 overflow-y-auto">{participants.map(p => (
+          <div key={p.id} className="flex items-center gap-2 p-3 rounded-lg bg-white/50 dark:bg-navy-800/50">
+            {editId === p.id ? (<><input type="text" value={editName} onChange={e => setEditName(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleRename(p.id)} className="input-field flex-1 py-1" autoFocus /><button onClick={() => handleRename(p.id)} className="btn-ghost p-1 text-green-500"><Check className="w-4 h-4" /></button><button onClick={() => setEditId(null)} className="btn-ghost p-1"><X className="w-4 h-4" /></button></>)
+            : (<><div className="flex-1"><span className="font-medium">{p.name}</span><span className="text-xs text-gray-400 ml-2">{p.current_elo} ELO</span></div><button onClick={() => { setEditId(p.id); setEditName(p.name); }} className="btn-ghost p-1"><Edit2 className="w-4 h-4" /></button><button onClick={() => setDelTarget(p)} className="btn-ghost p-1 text-red-400"><Trash2 className="w-4 h-4" /></button></>)}
+          </div>
+        ))}</div>
+      </div>
+    </Modal>
+    <ConfirmDialog isOpen={!!delTarget} onClose={() => setDelTarget(null)} onConfirm={handleDel} title={`Remove ${delTarget?.name}?`} message="This removes the participant and history permanently." confirmText="Remove" dangerous />
+  </>);
+}
+ENDOFFILE
+
+cat > src/components/admin/ArenaSettingsModal.tsx << 'ENDOFFILE'
+'use client';
+import { useState } from 'react';
+import { Modal } from '@/components/ui/Modal';
+import { Tooltip } from '@/components/ui/Tooltip';
+import { toast } from 'sonner';
+import type { Arena, RatingFactor } from '@/types/database';
+
+export function ArenaSettingsModal({ isOpen, onClose, arena, adminToken, ratingFactors, onComplete }: {
+  isOpen: boolean; onClose: () => void; arena: Arena; adminToken: string; ratingFactors: RatingFactor[]; onComplete: () => void;
+}) {
+  const [name, setName] = useState(arena.name); const [desc, setDesc] = useState(arena.description || '');
+  const [kf, setKf] = useState(arena.k_factor); const [pp, setPp] = useState(arena.provisional_period);
+  const [de, setDe] = useState(arena.elo_decay_enabled); const [dr, setDr] = useState(arena.elo_decay_rate || 10);
+  const [dd, setDd] = useState(arena.elo_decay_threshold_days || 14); const [saving, setSaving] = useState(false);
+  const save = async () => { setSaving(true); try { const r = await fetch(`/api/arenas/${arena.id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json', 'x-admin-token': adminToken }, body: JSON.stringify({ name, description: desc || null, k_factor: kf, provisional_period: pp, elo_decay_enabled: de, elo_decay_rate: de ? dr : null, elo_decay_threshold_days: de ? dd : null }) }); if (!r.ok) throw new Error(); toast.success('Settings saved!'); onComplete(); onClose(); } catch { toast.error('Failed to save.'); } finally { setSaving(false); } };
+  return (
+    <Modal isOpen={isOpen} onClose={onClose} title="Arena Settings ⚙️" size="md">
+      <div className="space-y-5">
+        <div><label className="input-label">Name</label><input type="text" value={name} onChange={e => setName(e.target.value)} className="input-field" /></div>
+        <div><label className="input-label">Description</label><textarea value={desc} onChange={e => setDesc(e.target.value)} className="input-field resize-none h-20" /></div>
+        <div><div className="flex items-center"><label className="input-label mb-0">K-Factor: {kf}</label><Tooltip text="Controls rating movement per match." /></div><input type="range" min="8" max="64" value={kf} onChange={e => setKf(parseInt(e.target.value))} className="w-full mt-2 accent-ocean-500 dark:accent-sunset-500" /></div>
+        <div><label className="input-label">Provisional Period</label><input type="number" min="0" value={pp} onChange={e => setPp(parseInt(e.target.value)||0)} className="input-field w-32" /></div>
+        <div className="flex justify-end gap-3 pt-2"><button onClick={onClose} className="btn-secondary">Cancel</button><button onClick={save} disabled={saving||!name.trim()} className="btn-primary">{saving ? 'Saving...' : 'Save'}</button></div>
+      </div>
+    </Modal>
+  );
+}
+ENDOFFILE
+
+cat > src/components/admin/NewSeasonModal.tsx << 'ENDOFFILE'
+'use client';
+import { useState } from 'react';
+import { Modal } from '@/components/ui/Modal';
+import { toast } from 'sonner';
+import type { SeasonFormat } from '@/types/database';
+
+export function NewSeasonModal({ isOpen, onClose, arenaId, adminToken, onComplete }: {
+  isOpen: boolean; onClose: () => void; arenaId: string; adminToken: string; onComplete: () => void;
+}) {
+  const [name, setName] = useState(''); const [sd, setSd] = useState(new Date().toISOString().split('T')[0]);
+  const [ed, setEd] = useState(''); const [fmt, setFmt] = useState<SeasonFormat>('free_play');
+  const [reset, setReset] = useState(false); const [creating, setCreating] = useState(false);
+  const create = async () => { if (!name.trim()) return; setCreating(true); try { const r = await fetch(`/api/arenas/${arenaId}/seasons`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-token': adminToken }, body: JSON.stringify({ name: name.trim(), start_date: sd, end_date: ed || null, format: fmt, reset_elo: reset }) }); if (!r.ok) throw new Error(); toast.success("New season, fresh start — let's rally! 🏐"); setName(''); setReset(false); onComplete(); onClose(); } catch { toast.error('Failed to create season.'); } finally { setCreating(false); } };
+  return (
+    <Modal isOpen={isOpen} onClose={onClose} title="New Season 🏐" size="md">
+      <div className="space-y-5">
+        <p className="text-gray-500">New season, fresh start — let&apos;s rally!</p>
+        <div><label className="input-label">Season Name</label><input type="text" value={name} onChange={e => setName(e.target.value)} placeholder="e.g., Summer 2025" className="input-field" /></div>
+        <div className="grid grid-cols-2 gap-4"><div><label className="input-label">Start</label><input type="date" value={sd} onChange={e => setSd(e.target.value)} className="input-field" /></div><div><label className="input-label">End (opt)</label><input type="date" value={ed} onChange={e => setEd(e.target.value)} className="input-field" /></div></div>
+        <div><label className="input-label">Format</label><select value={fmt} onChange={e => setFmt(e.target.value as SeasonFormat)} className="select-field"><option value="free_play">Free Play</option><option value="single_elimination">Single Elimination</option><option value="double_elimination">Double Elimination</option><option value="round_robin">Round Robin</option><option value="custom">Custom</option></select></div>
+        <div className="flex items-center gap-3 p-3 rounded-lg bg-white/50 dark:bg-navy-800/50">
+          <button onClick={() => setReset(!reset)} className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${reset ? 'bg-ocean-500 dark:bg-sunset-500' : 'bg-gray-300 dark:bg-navy-600'}`}><span className={`inline-block h-4 w-4 rounded-full bg-white transition-transform ${reset ? 'translate-x-6' : 'translate-x-1'}`} /></button>
+          <div><span className="font-medium text-sm">Reset all ELO to 1000</span><p className="text-xs text-gray-400">{reset ? 'Everyone starts fresh' : 'Current ratings carry over'}</p></div>
+        </div>
+        <div className="flex justify-end gap-3"><button onClick={onClose} className="btn-secondary">Cancel</button><button onClick={create} disabled={creating||!name.trim()} className="btn-primary">{creating ? 'Creating...' : 'Start Season 🏐'}</button></div>
+      </div>
+    </Modal>
+  );
+}
+ENDOFFILE
+
+# ============================================
+# EXTRAS
+# ============================================
+cat > src/components/extras/QRCodeGenerator.tsx << 'ENDOFFILE'
+'use client';
+import { useEffect, useRef, useState } from 'react';
+import QRCode from 'qrcode';
+import { Download } from 'lucide-react';
+
+export function QRCodeGenerator({ url, arenaName }: { url: string; arenaName: string }) {
+  const ref = useRef<HTMLCanvasElement>(null); const [ok, setOk] = useState(false);
+  useEffect(() => { if (ref.current) QRCode.toCanvas(ref.current, url, { width: 200, margin: 2 }, e => { if (!e) setOk(true); }); }, [url]);
+  const dl = () => { if (ref.current) { const a = document.createElement('a'); a.download = `${arenaName.replace(/\s+/g,'-')}-qr.png`; a.href = ref.current.toDataURL(); a.click(); } };
+  return <div className="flex flex-col items-center gap-3"><canvas ref={ref} className="rounded-xl shadow-md" />{ok && <button onClick={dl} className="btn-secondary text-sm inline-flex items-center gap-1"><Download className="w-4 h-4" /> Download QR</button>}</div>;
+}
+ENDOFFILE
+
+cat > src/components/extras/ShareCard.tsx << 'ENDOFFILE'
+'use client';
+export function ShareCard() { return <div>Share card placeholder</div>; }
+ENDOFFILE
+
+cat > src/components/extras/SoundManager.tsx << 'ENDOFFILE'
+'use client';
+export function SoundManager() { return null; }
+ENDOFFILE
+
+# ============================================
+# GLOBAL CSS
+# ============================================
+echo "🎨 Creating global styles..."
+
+cat > src/app/globals.css << 'CSSEOF'
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { scroll-behavior: smooth; -webkit-font-smoothing: antialiased; }
+  body { @apply font-sans text-gray-900 dark:text-gray-100 bg-sand-50 dark:bg-navy-900; overflow-x: hidden; }
+  ::selection { @apply bg-ocean-200 dark:bg-sunset-700; }
+}
+
+.beach-bg { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: -1; overflow: hidden; }
+.beach-sky { position: absolute; top: 0; left: 0; right: 0; height: 45%; background: linear-gradient(180deg, #87CEEB 0%, #B0E0F6 40%, #E0F2FE 100%); transition: background 0.5s ease; }
+.dark .beach-sky { background: linear-gradient(180deg, #0f1b2b 0%, #1E3A5F 25%, #4C1D95 50%, #9D174D 75%, #F97316 100%); }
+.cloud { position: absolute; background: rgba(255,255,255,0.8); border-radius: 50px; filter: blur(1px); }
+.dark .cloud { background: rgba(255,255,255,0.1); }
+.cloud-1 { width: 200px; height: 60px; top: 8%; left: 10%; animation: cloudDrift 60s linear infinite; }
+.cloud-2 { width: 150px; height: 45px; top: 15%; left: 60%; animation: cloudDrift 80s linear infinite; animation-delay: -20s; }
+.cloud-3 { width: 180px; height: 50px; top: 5%; left: 35%; animation: cloudDrift 70s linear infinite; animation-delay: -40s; }
+@keyframes cloudDrift { 0% { transform: translateX(-200px); } 100% { transform: translateX(calc(100vw + 200px)); } }
+
+.beach-ocean { position: absolute; top: 42%; left: 0; right: 0; height: 25%; background: linear-gradient(180deg, #0EA5E9 0%, #0284C7 40%, #0369A1 100%); transition: background 0.5s; }
+.dark .beach-ocean { background: linear-gradient(180deg, #1E3A5F 0%, #14253C 40%, #0F1B2B 100%); }
+.ocean-shimmer { position: absolute; top: 0; left: 0; right: 0; height: 40%; background: repeating-linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.05) 10%, transparent 20%); animation: shimmerWater 6s ease-in-out infinite; }
+@keyframes shimmerWater { 0%,100% { opacity: 0.3; } 50% { opacity: 0.6; transform: translateX(30px); } }
+
+.wave { position: absolute; left: -5%; right: -5%; height: 30px; overflow: hidden; }
+.wave::before { content: ''; position: absolute; left: 0; right: 0; height: 100%; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 30'%3E%3Cpath d='M0,15 C150,0 350,30 600,15 C850,0 1050,30 1200,15 L1200,30 L0,30 Z' fill='%23F5E6D3'/%3E%3C/svg%3E") repeat-x; background-size: 1200px 30px; animation: waveMove 8s ease-in-out infinite; }
+.dark .wave::before { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 30'%3E%3Cpath d='M0,15 C150,0 350,30 600,15 C850,0 1050,30 1200,15 L1200,30 L0,30 Z' fill='%234A3825'/%3E%3C/svg%3E") repeat-x; background-size: 1200px 30px; }
+.wave-1 { top: -15px; } .wave-1::before { animation-duration: 8s; }
+.wave-2 { top: -10px; opacity: 0.6; } .wave-2::before { animation-duration: 10s; animation-delay: -2s; }
+.wave-3 { top: -5px; opacity: 0.3; } .wave-3::before { animation-duration: 12s; animation-delay: -4s; }
+@keyframes waveMove { 0%,100% { transform: translateX(0); } 50% { transform: translateX(-100px); } }
+
+.beach-sand { position: absolute; bottom: 0; left: 0; right: 0; height: 36%; background: linear-gradient(180deg, #F5E6D3 0%, #E8D5B8 30%, #D4B896 100%); transition: background 0.5s; }
+.dark .beach-sand { background: linear-gradient(180deg, #4A3825 0%, #3D2E1E 30%, #2E2217 100%); }
+.sand-texture { position: absolute; inset: 0; background-image: radial-gradient(circle, rgba(0,0,0,0.03) 1px, transparent 1px); background-size: 20px 20px; }
+.dark .sand-texture { background-image: radial-gradient(circle, rgba(255,255,255,0.03) 1px, transparent 1px); }
+.parallax-layer { will-change: transform; transition: transform 0.1s ease-out; }
+
+@layer components {
+  .glass-card { @apply bg-white/70 dark:bg-navy-800/70 backdrop-blur-md border border-white/30 dark:border-navy-600/30 rounded-2xl shadow-lg shadow-black/5 dark:shadow-black/20; transition: all 0.3s ease; }
+  .glass-card:hover { @apply shadow-xl; }
+  .btn-primary { @apply px-6 py-3 rounded-xl font-semibold text-white bg-ocean-500 hover:bg-ocean-600 dark:bg-sunset-500 dark:hover:bg-sunset-600 transition-all duration-200 shadow-md hover:shadow-lg active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed; }
+  .btn-secondary { @apply px-6 py-3 rounded-xl font-semibold bg-sand-200 hover:bg-sand-300 text-sand-800 dark:bg-navy-700 dark:hover:bg-navy-600 dark:text-gray-200 transition-all duration-200 shadow-sm hover:shadow-md active:scale-[0.98]; }
+  .btn-danger { @apply px-6 py-3 rounded-xl font-semibold text-white bg-red-500 hover:bg-red-600 transition-all duration-200 shadow-md active:scale-[0.98]; }
+  .btn-ghost { @apply px-4 py-2 rounded-lg font-medium text-gray-600 hover:text-gray-900 hover:bg-gray-100/50 dark:text-gray-400 dark:hover:text-gray-100 dark:hover:bg-white/5 transition-all duration-200; }
+  .input-field { @apply w-full px-4 py-3 rounded-xl bg-white/80 dark:bg-navy-800/80 border border-sand-300 dark:border-navy-600 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-ocean-500 dark:focus:ring-sunset-500 focus:border-transparent transition-all duration-200; }
+  .input-label { @apply block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5; }
+  .select-field { @apply w-full px-4 py-3 rounded-xl bg-white/80 dark:bg-navy-800/80 border border-sand-300 dark:border-navy-600 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-ocean-500 dark:focus:ring-sunset-500 appearance-none cursor-pointer; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%236B7280' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; background-size: 20px; padding-right: 44px; }
+  .badge { @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold; }
+  .badge-ocean { @apply badge bg-ocean-100 text-ocean-700 dark:bg-ocean-900/50 dark:text-ocean-300; }
+  .badge-sunset { @apply badge bg-sunset-100 text-sunset-700 dark:bg-sunset-900/50 dark:text-sunset-300; }
+  .badge-green { @apply badge bg-green-100 text-green-700 dark:bg-green-900/50 dark:text-green-300; }
+  .badge-red { @apply badge bg-red-100 text-red-700 dark:bg-red-900/50 dark:text-red-300; }
+  .badge-gray { @apply badge bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300; }
+  .tooltip-trigger { @apply relative inline-flex items-center; }
+  .tooltip-content { @apply absolute z-50 px-3 py-2 text-sm rounded-lg bg-gray-900 text-white dark:bg-gray-100 dark:text-gray-900 shadow-lg opacity-0 invisible transition-all duration-200 bottom-full left-1/2 -translate-x-1/2 mb-2 max-w-xs; }
+  .tooltip-trigger:hover .tooltip-content { @apply opacity-100 visible; }
+  .tab-nav { @apply flex gap-1 p-1 rounded-xl bg-sand-200/50 dark:bg-navy-800/50; }
+  .tab-item { @apply px-4 py-2.5 rounded-lg text-sm font-medium text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200 transition-all cursor-pointer; }
+  .tab-item-active { @apply px-4 py-2.5 rounded-lg text-sm font-medium bg-white dark:bg-navy-700 text-ocean-600 dark:text-sunset-400 shadow-sm cursor-pointer; }
+  .elo-gain { @apply text-green-600 dark:text-green-400 font-semibold; }
+  .elo-loss { @apply text-red-500 dark:text-red-400 font-semibold; }
+  .rank-gold { @apply bg-gradient-to-br from-yellow-300 to-yellow-500 text-yellow-900; }
+  .rank-silver { @apply bg-gradient-to-br from-gray-200 to-gray-400 text-gray-800; }
+  .rank-bronze { @apply bg-gradient-to-br from-orange-300 to-orange-500 text-orange-900; }
+  .progress-bar { @apply h-2 rounded-full bg-sand-200 dark:bg-navy-700 overflow-hidden; }
+  .progress-fill { @apply h-full rounded-full transition-all duration-500 ease-out bg-ocean-500 dark:bg-sunset-500; }
+  .modal-overlay { @apply fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm; }
+  .modal-content { @apply glass-card p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto; }
+  .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+  .custom-scrollbar::-webkit-scrollbar-track { @apply bg-transparent; }
+  .custom-scrollbar::-webkit-scrollbar-thumb { @apply bg-sand-400 dark:bg-navy-600 rounded-full; }
+}
+
+.beach-ball-spin { display: inline-block; width: 40px; height: 40px; border-radius: 50%; background: conic-gradient(#0EA5E9 0deg 60deg, #F97316 60deg 120deg, #EF4444 120deg 180deg, #22C55E 180deg 240deg, #F59E0B 240deg 300deg, #8B5CF6 300deg 360deg); animation: spin 3s linear infinite; }
+.wave-loader { display: flex; gap: 4px; align-items: flex-end; height: 24px; }
+.wave-loader span { width: 4px; border-radius: 2px; animation: waveLoad 1.2s ease-in-out infinite; }
+.wave-loader span:nth-child(1) { animation-delay: 0s; height: 8px; }
+.wave-loader span:nth-child(2) { animation-delay: 0.1s; height: 12px; }
+.wave-loader span:nth-child(3) { animation-delay: 0.2s; height: 16px; }
+.wave-loader span:nth-child(4) { animation-delay: 0.3s; height: 12px; }
+.wave-loader span:nth-child(5) { animation-delay: 0.4s; height: 8px; }
+@keyframes waveLoad { 0%,100% { transform: scaleY(0.5); opacity: 0.5; } 50% { transform: scaleY(1.5); opacity: 1; } }
+
+@media print { .beach-bg, .no-print { display: none !important; } body { background: white !important; color: black !important; } }
+CSSEOF
+
+# ============================================
+# APP PAGES
+# ============================================
+echo "📄 Creating app pages..."
+
+cat > src/app/layout.tsx << 'ENDOFFILE'
+import type { Metadata } from 'next';
+import { Inter } from 'next/font/google';
+import './globals.css';
+import { ThemeProvider } from '@/components/providers/ThemeProvider';
+import { Toaster } from 'sonner';
+
+const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
+
+export const metadata: Metadata = {
+  title: "Ball Don't Lie — Your Court. Your Rules. Your Rankings.",
+  description: 'Create competitive arenas with ELO ratings for sports, games, academics, or anything you want ranked.',
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en" suppressHydrationWarning>
+      <head><script dangerouslySetInnerHTML={{ __html: `(function(){try{var s=localStorage.getItem('bdl-theme');var d=window.matchMedia('(prefers-color-scheme:dark)').matches;if(s==='dark'||(!s&&d))document.documentElement.classList.add('dark');}catch(e){}})();` }} /></head>
+      <body className={`${inter.variable} font-sans antialiased`}>
+        <ThemeProvider><div className="relative min-h-screen">{children}</div>
+          <Toaster position="top-right" toastOptions={{ className: 'glass-card !border-sand-300 dark:!border-navy-600', duration: 4000 }} />
+        </ThemeProvider>
+      </body>
+    </html>
+  );
+}
+ENDOFFILE
+
+# HOME PAGE
+cat > src/app/page.tsx << 'ENDOFFILE'
+'use client';
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { motion } from 'framer-motion';
+import { ArrowRight, Trophy, Users, BarChart3, Zap } from 'lucide-react';
+import { Header } from '@/components/layout/Header';
+import { Footer } from '@/components/layout/Footer';
+import { BeachBackground } from '@/components/layout/BeachBackground';
+
+export default function HomePage() {
+  const router = useRouter(); const [code, setCode] = useState(''); const [showInput, setShowInput] = useState(false);
+  const go = () => { if (code.trim()) { let id = code.trim(); const m = id.match(/\/arena\/([a-f0-9-]+)/); if (m) id = m[1]; router.push(`/arena/${id}`); } };
+  const cv = { hidden: { opacity: 0 }, visible: { opacity: 1, transition: { staggerChildren: 0.15 } } };
+  const iv = { hidden: { opacity: 0, y: 20 }, visible: { opacity: 1, y: 0, transition: { duration: 0.6 } } };
+  return (<><BeachBackground /><Header /><main className="relative z-10">
+    <motion.section variants={cv} initial="hidden" animate="visible" className="max-w-7xl mx-auto px-4 sm:px-6 pt-12 sm:pt-20 pb-16 text-center">
+      <motion.div variants={iv} className="mb-4"><span className="text-6xl sm:text-8xl">🏀</span></motion.div>
+      <motion.h1 variants={iv} className="text-5xl sm:text-7xl lg:text-8xl font-extrabold tracking-tight"><span className="bg-gradient-to-r from-ocean-600 via-ocean-500 to-ocean-400 dark:from-sunset-400 dark:via-sunset-500 dark:to-sunset-600 bg-clip-text text-transparent">Ball Don&apos;t Lie</span></motion.h1>
+      <motion.p variants={iv} className="mt-4 text-xl sm:text-2xl text-gray-600 dark:text-gray-300 font-medium">Your court. Your rules. Your rankings.</motion.p>
+      <motion.p variants={iv} className="mt-2 text-base text-gray-500 dark:text-gray-400 max-w-2xl mx-auto">Create competitive arenas with ELO ratings for sports, games, academics — anything. No accounts needed.</motion.p>
+      <motion.div variants={iv} className="mt-10 flex flex-col sm:flex-row gap-4 justify-center items-center">
+        <button onClick={() => router.push('/create')} className="btn-primary text-lg px-8 py-4 inline-flex items-center gap-2 group">Create an Arena <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" /></button>
+        {!showInput ? <button onClick={() => setShowInput(true)} className="btn-secondary text-lg px-8 py-4">View an Arena</button> :
+          <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="flex gap-2">
+            <input type="text" value={code} onChange={e => setCode(e.target.value)} onKeyDown={e => e.key === 'Enter' && go()} placeholder="Paste arena link or ID..." className="input-field w-72" autoFocus />
+            <button onClick={go} disabled={!code.trim()} className="btn-primary px-6">Go</button>
+          </motion.div>}
+      </motion.div>
+    </motion.section>
+    <section className="max-w-6xl mx-auto px-4 sm:px-6 py-16">
+      <div className="text-center mb-12"><h2 className="text-3xl sm:text-4xl font-bold text-gray-900 dark:text-white">How It Works</h2></div>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+        {[{ icon: <Users className="w-8 h-8" />, step: '1', title: 'Set Up Your Arena', desc: 'Choose mode, add players, customize settings.', emoji: '🏐' },
+          { icon: <Zap className="w-8 h-8" />, step: '2', title: 'Play & Log Results', desc: 'Record matches. The system handles the math.', emoji: '⚡' },
+          { icon: <BarChart3 className="w-8 h-8" />, step: '3', title: 'Watch Rankings Rise', desc: 'ELO updates automatically. Share the leaderboard.', emoji: '📈' }
+        ].map((item, i) => (
+          <motion.div key={i} initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.15 }} className="glass-card p-8 text-center">
+            <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-ocean-100 dark:bg-sunset-900/30 text-ocean-600 dark:text-sunset-400 mb-4">{item.icon}</div>
+            <div className="text-sm font-bold text-ocean-500 dark:text-sunset-400 mb-2">Step {item.step}</div>
+            <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-2">{item.title}</h3>
+            <p className="text-gray-500">{item.desc}</p><div className="mt-4 text-3xl">{item.emoji}</div>
+          </motion.div>
+        ))}
+      </div>
+    </section>
+    <section className="max-w-4xl mx-auto px-4 sm:px-6 py-16 text-center">
+      <Trophy className="w-16 h-16 mx-auto text-ocean-500 dark:text-sunset-400 mb-4" />
+      <h2 className="text-3xl sm:text-4xl font-bold text-gray-900 dark:text-white mb-4">Ready to settle the score?</h2>
+      <button onClick={() => router.push('/create')} className="btn-primary text-lg px-10 py-4">Let&apos;s get this game started 🏐</button>
+    </section>
+  </main><Footer /></>);
+}
+ENDOFFILE
+
+# CREATE PAGE
+cat > src/app/create/page.tsx << 'ENDOFFILE'
+'use client';
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { motion, AnimatePresence } from 'framer-motion';
+import { toast } from 'sonner';
+import { Header } from '@/components/layout/Header';
+import { BeachBackground } from '@/components/layout/BeachBackground';
+import { StepMode } from '@/components/create/StepMode';
+import { StepParticipants } from '@/components/create/StepParticipants';
+import { StepSettings } from '@/components/create/StepSettings';
+import { StepSeason } from '@/components/create/StepSeason';
+import { StepReview } from '@/components/create/StepReview';
+import { StepSuccess } from '@/components/create/StepSuccess';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
+
+const STEPS = [{ id: 1, label: 'Mode' }, { id: 2, label: 'Players' }, { id: 3, label: 'Rules' }, { id: 4, label: 'Season' }, { id: 5, label: 'Launch' }];
+
+export default function CreateArenaPage() {
+  const router = useRouter(); const [step, setStep] = useState(1); const [sub, setSub] = useState(false);
+  const [created, setCreated] = useState<any>(null);
+  const [data, setData] = useState<any>({ name: '', description: '', mode: '', participants: [{ name: '' }, { name: '' }], k_factor: 32, provisional_period: 5, elo_decay_enabled: false, elo_decay_rate: 10, elo_decay_threshold_days: 14, match_value_weighting_enabled: false, rating_factors: [{ name: '', weight: 100, input_type: 'number' }], season_name: '', season_start_date: new Date().toISOString().split('T')[0], season_end_date: '', season_format: '' });
+  const up = (u: any) => setData((p: any) => ({ ...p, ...u }));
+  const canGo = (): boolean => {
+    if (step === 1) return data.name.trim().length > 0 && data.mode !== '';
+    if (step === 2) return data.participants.filter((p: any) => p.name.trim()).length >= 2;
+    if (step === 3) { if (data.mode === 'individual_performance') { const tw = data.rating_factors.reduce((s: number, f: any) => s + f.weight, 0); return data.rating_factors.length >= 1 && data.rating_factors.every((f: any) => f.name.trim()) && Math.abs(tw - 100) < 0.01; } return true; }
+    if (step === 4) return data.season_name.trim().length > 0 && data.season_format !== '';
+    return true;
+  };
+  const submit = async () => { setSub(true); try {
+    const r = await fetch('/api/arenas', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
+      name: data.name, description: data.description || null, mode: data.mode, k_factor: data.k_factor, provisional_period: data.provisional_period,
+      elo_decay_enabled: data.elo_decay_enabled, elo_decay_rate: data.elo_decay_enabled ? data.elo_decay_rate : null, elo_decay_threshold_days: data.elo_decay_enabled ? data.elo_decay_threshold_days : null,
+      match_value_weighting_enabled: data.match_value_weighting_enabled,
+      participants: data.participants.filter((p: any) => p.name.trim()).map((p: any) => ({ name: p.name.trim() })),
+      rating_factors: data.mode === 'individual_performance' ? data.rating_factors.map((f: any) => ({ name: f.name, weight: f.weight / 100, input_type: f.input_type })) : [],
+      season: { name: data.season_name, start_date: data.season_start_date, end_date: data.season_end_date || null, format: data.season_format }, team_rosters: {} }) });
+    if (!r.ok) { const e = await r.json(); throw new Error(e.error); }
+    const result = await r.json(); setCreated(result); setStep(6); toast.success('Game time! 🎉');
+  } catch (e) { toast.error(`Foul ball! ${e instanceof Error ? e.message : 'Something went wrong.'}`); } finally { setSub(false); } };
+
+  if (step === 6 && created) return (<><BeachBackground /><Header /><main className="relative z-10 max-w-3xl mx-auto px-4 sm:px-6 py-12"><StepSuccess arena={created} /></main></>);
+  return (<><BeachBackground /><Header /><main className="relative z-10 max-w-3xl mx-auto px-4 sm:px-6 py-8">
+    <div className="glass-card p-4 mb-8"><div className="flex items-center justify-between mb-3">{STEPS.map(s => (
+      <div key={s.id} className={`flex items-center gap-1.5 text-sm font-medium ${s.id <= step ? 'text-ocean-600 dark:text-sunset-400' : 'text-gray-400'}`}>
+        <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold ${s.id < step ? 'bg-ocean-500 dark:bg-sunset-500 text-white' : s.id === step ? 'bg-ocean-100 dark:bg-sunset-900/40 text-ocean-600 dark:text-sunset-400 ring-2 ring-ocean-500 dark:ring-sunset-500' : 'bg-gray-200 dark:bg-navy-700 text-gray-400'}`}>{s.id < step ? '✓' : s.id}</div>
+        <span className="hidden sm:inline">{s.label}</span></div>
+    ))}</div><div className="progress-bar"><div className="progress-fill" style={{ width: `${((step-1)/4)*100}%` }} /></div></div>
+    <AnimatePresence mode="wait"><motion.div key={step} initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.3 }}>
+      <div className="glass-card p-6 sm:p-8">
+        <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white mb-6">{['What are we playing?', "Who's stepping up?", 'Your court, your rules', "How's this season run?", 'Game time! 🏐'][step-1]}</h2>
+        {step===1 && <StepMode data={data} updateData={up} />}{step===2 && <StepParticipants data={data} updateData={up} />}{step===3 && <StepSettings data={data} updateData={up} />}{step===4 && <StepSeason data={data} updateData={up} />}{step===5 && <StepReview data={data} />}
+      </div>
+    </motion.div></AnimatePresence>
+    <div className="flex justify-between mt-6">
+      <button onClick={step===1 ? () => router.push('/') : () => setStep(step-1)} className="btn-secondary inline-flex items-center gap-2"><ArrowLeft className="w-4 h-4" />{step===1?'Home':'Back'}</button>
+      {step < 5 ? <button onClick={() => canGo() && setStep(step+1)} disabled={!canGo()} className="btn-primary inline-flex items-center gap-2">Next <ArrowRight className="w-4 h-4" /></button>
+        : <button onClick={submit} disabled={sub} className="btn-primary text-lg inline-flex items-center gap-2">{sub ? 'Creating...' : 'Knock it out of the park! 🏐'}</button>}
+    </div>
+  </main></>);
+}
+ENDOFFILE
+
+# ARENA PUBLIC PAGE
+cat > 'src/app/arena/[arenaId]/page.tsx' << 'ENDOFFILE'
+'use client';
+import { useState } from 'react';
+import { useArena, useMatches } from '@/hooks/useArena';
+import { Header } from '@/components/layout/Header';
+import { Footer } from '@/components/layout/Footer';
+import { BeachBackground } from '@/components/layout/BeachBackground';
+import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
+import { ArenaHeader } from '@/components/arena/ArenaHeader';
+import { BracketView } from '@/components/arena/BracketView';
+import { LeaderboardView } from '@/components/arena/LeaderboardView';
+import { MatchupsView } from '@/components/arena/MatchupsView';
+import { LayoutGrid, Trophy, Calendar } from 'lucide-react';
+import { cn } from '@/lib/utils';
+
+type Tab = 'bracket' | 'leaderboard' | 'matchups';
+
+export default function ArenaPage({ params }: { params: { arenaId: string } }) {
+  const { arena, seasons, participants, loading, error, activeSeason } = useArena(params.arenaId);
+  const [tab, setTab] = useState<Tab>('leaderboard');
+  const [selSeason, setSelSeason] = useState<string | undefined>();
+  const curSeason = selSeason || activeSeason?.id;
+  const { matches, loading: ml } = useMatches(params.arenaId, curSeason);
+  if (loading) return <><BeachBackground /><Header /><div className="flex items-center justify-center min-h-[60vh]"><LoadingSpinner /></div></>;
+  if (error || !arena) return <><BeachBackground /><Header /><div className="flex items-center justify-center min-h-[60vh]"><div className="glass-card p-8 text-center max-w-md"><div className="text-4xl mb-4">⚾</div><h2 className="text-xl font-bold mb-2">Foul ball!</h2><p className="text-gray-500">{error || "This arena doesn't exist."}</p></div></div></>;
+  const tabs: { id: Tab; label: string; icon: React.ReactNode }[] = [{ id: 'bracket', label: 'Bracket', icon: <LayoutGrid className="w-4 h-4" /> }, { id: 'leaderboard', label: 'Leaderboard', icon: <Trophy className="w-4 h-4" /> }, { id: 'matchups', label: 'Matchups', icon: <Calendar className="w-4 h-4" /> }];
+  return (<><BeachBackground /><Header /><main className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 py-6">
+    <ArenaHeader arena={arena} seasons={seasons} activeSeason={activeSeason} selectedSeasonId={curSeason} onSeasonChange={setSelSeason} />
+    <div className="mt-6 flex justify-center"><div className="tab-nav">{tabs.map(t => <button key={t.id} onClick={() => setTab(t.id)} className={cn(tab === t.id ? 'tab-item-active' : 'tab-item', 'inline-flex items-center gap-2')}>{t.icon}{t.label}</button>)}</div></div>
+    <div className="mt-6">{tab==='bracket' && <BracketView matches={matches} participants={participants} arena={arena} loading={ml} />}{tab==='leaderboard' && <LeaderboardView participants={participants} arena={arena} arenaId={params.arenaId} />}{tab==='matchups' && <MatchupsView matches={matches} participants={participants} arena={arena} loading={ml} />}</div>
+  </main><Footer /></>);
+}
+ENDOFFILE
+
+# ADMIN PAGE
+cat > 'src/app/arena/[arenaId]/admin/[adminToken]/page.tsx' << 'ENDOFFILE'
+'use client';
+import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { useArena, useMatches } from '@/hooks/useArena';
+import { Header } from '@/components/layout/Header';
+import { Footer } from '@/components/layout/Footer';
+import { BeachBackground } from '@/components/layout/BeachBackground';
+import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
+import { ArenaHeader } from '@/components/arena/ArenaHeader';
+import { BracketView } from '@/components/arena/BracketView';
+import { LeaderboardView } from '@/components/arena/LeaderboardView';
+import { MatchupsView } from '@/components/arena/MatchupsView';
+import { AdminToolbar } from '@/components/admin/AdminToolbar';
+import { LogMatchModal } from '@/components/admin/LogMatchModal';
+import { ManageParticipantsModal } from '@/components/admin/ManageParticipantsModal';
+import { ArenaSettingsModal } from '@/components/admin/ArenaSettingsModal';
+import { NewSeasonModal } from '@/components/admin/NewSeasonModal';
+import { LayoutGrid, Trophy, Calendar } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { toast } from 'sonner';
+
+type Tab = 'bracket' | 'leaderboard' | 'matchups';
+
+export default function AdminPage({ params }: { params: { arenaId: string; adminToken: string } }) {
+  const router = useRouter(); const { arenaId, adminToken } = params;
+  const { arena, seasons, participants, ratingFactors, isAdmin, loading, error, activeSeason, refresh } = useArena(arenaId, adminToken);
+  const [tab, setTab] = useState<Tab>('leaderboard'); const [selSeason, setSelSeason] = useState<string|undefined>();
+  const [showLog, setShowLog] = useState(false); const [showManage, setShowManage] = useState(false);
+  const [showSettings, setShowSettings] = useState(false); const [showNewSeason, setShowNewSeason] = useState(false);
+  const curSeason = selSeason || activeSeason?.id;
+  const { matches, loading: ml, refresh: refreshM } = useMatches(arenaId, curSeason);
+  useEffect(() => { if (!loading && !isAdmin) { toast.error("Invalid admin link. Viewing as spectator."); router.replace(`/arena/${arenaId}`); } }, [loading, isAdmin, arenaId, router]);
+  if (loading) return <><BeachBackground /><Header /><div className="flex items-center justify-center min-h-[60vh]"><LoadingSpinner /></div></>;
+  if (error || !arena) return <><BeachBackground /><Header /><div className="flex items-center justify-center min-h-[60vh]"><div className="glass-card p-8 text-center"><div className="text-4xl mb-4">⚾</div><p className="text-gray-500">{error || "Arena not found."}</p></div></div></>;
+  const refreshAll = async () => { await Promise.all([refresh(), refreshM()]); };
+  const tabs: { id: Tab; label: string; icon: React.ReactNode }[] = [{ id: 'bracket', label: 'Bracket', icon: <LayoutGrid className="w-4 h-4" /> }, { id: 'leaderboard', label: 'Leaderboard', icon: <Trophy className="w-4 h-4" /> }, { id: 'matchups', label: 'Matchups', icon: <Calendar className="w-4 h-4" /> }];
+  return (<><BeachBackground /><Header /><main className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 py-6">
+    <ArenaHeader arena={arena} seasons={seasons} activeSeason={activeSeason} selectedSeasonId={curSeason} onSeasonChange={setSelSeason} isAdmin />
+    <AdminToolbar arena={arena} onLogMatch={() => setShowLog(true)} onManageParticipants={() => setShowManage(true)} onSettings={() => setShowSettings(true)} onNewSeason={() => setShowNewSeason(true)} adminToken={adminToken} onRefresh={refreshAll} />
+    <div className="mt-6 flex justify-center"><div className="tab-nav">{tabs.map(t => <button key={t.id} onClick={() => setTab(t.id)} className={cn(tab === t.id ? 'tab-item-active' : 'tab-item', 'inline-flex items-center gap-2')}>{t.icon}{t.label}</button>)}</div></div>
+    <div className="mt-6">{tab==='bracket' && <BracketView matches={matches} participants={participants} arena={arena} loading={ml} />}{tab==='leaderboard' && <LeaderboardView participants={participants} arena={arena} arenaId={arenaId} />}{tab==='matchups' && <MatchupsView matches={matches} participants={participants} arena={arena} loading={ml} />}</div>
+    <LogMatchModal isOpen={showLog} onClose={() => setShowLog(false)} arena={arena} participants={participants} seasonId={curSeason||''} adminToken={adminToken} onComplete={refreshAll} />
+    <ManageParticipantsModal isOpen={showManage} onClose={() => setShowManage(false)} arena={arena} participants={participants} adminToken={adminToken} onComplete={refreshAll} />
+    <ArenaSettingsModal isOpen={showSettings} onClose={() => setShowSettings(false)} arena={arena} adminToken={adminToken} ratingFactors={ratingFactors} onComplete={refreshAll} />
+    <NewSeasonModal isOpen={showNewSeason} onClose={() => setShowNewSeason(false)} arenaId={arenaId} adminToken={adminToken} onComplete={refreshAll} />
+  </main><Footer /></>);
+}
+ENDOFFILE
+
+# PLAYER PAGE
+cat > 'src/app/arena/[arenaId]/player/[participantId]/page.tsx' << 'ENDOFFILE'
+'use client';
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { Header } from '@/components/layout/Header';
+import { Footer } from '@/components/layout/Footer';
+import { BeachBackground } from '@/components/layout/BeachBackground';
+import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
+import { EloTierBadge } from '@/components/ui/EloTierBadge';
+import { EloChange } from '@/components/ui/EloChange';
+import { AnimatedCounter } from '@/components/ui/AnimatedCounter';
+import { EloChart } from '@/components/arena/EloChart';
+import { ArrowLeft } from 'lucide-react';
+import { formatDateTime } from '@/lib/utils';
+import { calculateStreak } from '@/lib/elo';
+import type { Participant, EloHistory } from '@/types/database';
+
+export default function PlayerPage({ params }: { params: { arenaId: string; participantId: string } }) {
+  const { arenaId, participantId } = params;
+  const [p, setP] = useState<Participant|null>(null); const [eh, setEh] = useState<EloHistory[]>([]); const [mh, setMh] = useState<any[]>([]); const [loading, setLoading] = useState(true);
+  useEffect(() => { (async () => { try { const r = await fetch(`/api/arenas/${arenaId}/participants/${participantId}`); if (!r.ok) throw new Error(); const d = await r.json(); setP(d.participant); setEh(d.elo_history); setMh(d.match_history); } catch {} finally { setLoading(false); } })(); }, [arenaId, participantId]);
+  if (loading) return <><BeachBackground /><Header /><div className="flex items-center justify-center min-h-[60vh]"><LoadingSpinner text="Loading stats..." /></div></>;
+  if (!p) return <><BeachBackground /><Header /><div className="flex items-center justify-center min-h-[60vh]"><div className="glass-card p-8 text-center"><p className="text-gray-500">Player not found.</p></div></div></>;
+  const total = p.wins + p.losses + p.ties, wr = total > 0 ? Math.round((p.wins/total)*100) : 0;
+  const recent = mh.filter((m: any) => m.matches?.status === 'completed').slice(0, 20).map((m: any) => m.elo_change > 0 ? 'win' as const : m.elo_change < 0 ? 'loss' as const : 'tie' as const);
+  const streak = calculateStreak(recent);
+  return (<><BeachBackground /><Header /><main className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 py-6">
+    <Link href={`/arena/${arenaId}`} className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 mb-4"><ArrowLeft className="w-4 h-4" /> Back to Arena</Link>
+    <div className="glass-card p-6 sm:p-8">
+      <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+        <div className="flex-1"><h1 className="text-3xl sm:text-4xl font-bold text-gray-900 dark:text-white">{p.name}</h1><div className="flex items-center gap-3 mt-2"><EloTierBadge elo={p.current_elo} showFlavor />{streak.type && streak.count > 1 && <span className={`badge ${streak.type==='W'?'badge-green':streak.type==='L'?'badge-red':'badge-gray'}`}>{streak.type}{streak.count}</span>}</div></div>
+        <div className="text-right"><div className="text-5xl font-bold text-gray-900 dark:text-white"><AnimatedCounter value={p.current_elo} /></div><p className="text-sm text-gray-500">Current ELO</p></div>
+      </div>
+      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mt-6">{[{ l: 'Games', v: total }, { l: 'Wins', v: p.wins }, { l: 'Losses', v: p.losses }, { l: 'Ties', v: p.ties }, { l: 'Win Rate', v: `${wr}%` }].map(s => <div key={s.l} className="text-center p-3 rounded-xl bg-white/50 dark:bg-navy-800/50"><div className="text-2xl font-bold">{s.v}</div><div className="text-xs text-gray-500">{s.l}</div></div>)}</div>
+    </div>
+    <div className="glass-card p-6 mt-6"><h2 className="text-xl font-bold mb-4">📈 ELO History</h2><EloChart eloHistory={eh} /></div>
+    <div className="glass-card p-6 mt-6"><h2 className="text-xl font-bold mb-4">📋 Match History</h2>
+      {mh.filter((m: any) => m.matches?.status === 'completed').length === 0 ? <p className="text-gray-500 text-center py-4">No matches yet.</p> :
+        <div className="space-y-2">{mh.filter((m: any) => m.matches?.status === 'completed').map((m: any) => (
+          <div key={m.id} className="flex items-center justify-between p-3 rounded-lg bg-white/50 dark:bg-navy-800/50">
+            <div className="flex items-center gap-3"><div className={`w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold ${m.elo_change > 0 ? 'bg-green-500' : m.elo_change < 0 ? 'bg-red-500' : 'bg-gray-400'}`}>{m.elo_change>0?'W':m.elo_change<0?'L':'T'}</div><div><div className="text-sm">{m.matches?.score_team1} - {m.matches?.score_team2}</div><div className="text-xs text-gray-400">{m.matches?.match_date ? formatDateTime(m.matches.match_date) : ''}</div></div></div>
+            <div className="text-right"><EloChange change={m.elo_change} size="md" /><div className="text-xs text-gray-400">{m.elo_before} → {m.elo_after}</div></div>
+          </div>
+        ))}</div>}
+    </div>
+  </main><Footer /></>);
+}
+ENDOFFILE
+
+# NOT FOUND PAGE
+cat > src/app/not-found.tsx << 'ENDOFFILE'
+import Link from 'next/link';
+export default function NotFound() {
+  return <div className="min-h-screen flex items-center justify-center p-4"><div className="text-center"><div className="text-6xl mb-4">⚾</div><h1 className="text-3xl font-bold mb-2">Foul ball!</h1><p className="text-gray-500 mb-6">This page doesn&apos;t exist.</p><Link href="/" className="btn-primary inline-flex items-center gap-2">Go Home 🏠</Link></div></div>;
+}
+ENDOFFILE
+
+# ============================================
+# API ROUTES
+# ============================================
+echo "🔌 Creating API routes..."
+
+cat > 'src/app/api/arenas/route.ts' << 'ENDOFFILE'
+import { NextRequest } from 'next/server';
+import { supabaseAdmin } from '@/lib/supabase/server';
+import { jsonResponse, errorResponse } from '@/lib/api/helpers';
+import { generateBracket, generateRoundRobinMatchups } from '@/lib/elo';
+import type { ArenaMode, SeasonFormat } from '@/types/database';
+
+export async function POST(request: NextRequest) {
+  try {
+    const body = await request.json();
+    const { name, description, mode, k_factor = 32, provisional_period = 5, elo_decay_enabled = false, elo_decay_rate, elo_decay_threshold_days, match_value_weighting_enabled = false, participants = [], rating_factors = [], season, team_rosters = {} } = body;
+    if (!name || !mode) return errorResponse('Arena name and mode are required');
+    if (participants.length < 2) return errorResponse('At least 2 participants required');
+
+    const { data: arena, error: ae } = await supabaseAdmin.from('arenas').insert({ name, description: description || null, mode: mode as ArenaMode, k_factor, provisional_period, elo_decay_enabled, elo_decay_rate: elo_decay_enabled ? elo_decay_rate : null, elo_decay_threshold_days: elo_decay_enabled ? elo_decay_threshold_days : null, match_value_weighting_enabled }).select().single();
+    if (ae || !arena) return errorResponse('Failed to create arena', 500);
+
+    const pInserts = participants.map((p: any) => ({ arena_id: arena.id, name: p.name, type: mode === 'team_vs_team' ? 'team' : 'player', current_elo: 1000, matches_played: 0, wins: 0, losses: 0, ties: 0 }));
+    const { data: cps, error: pe } = await supabaseAdmin.from('participants').insert(pInserts).select();
+    if (pe) { await supabaseAdmin.from('arenas').delete().eq('id', arena.id); return errorResponse('Failed to create participants', 500); }
+
+    if (mode === 'individual_performance' && rating_factors.length > 0) {
+      await supabaseAdmin.from('rating_factors').insert(rating_factors.map((f: any, i: number) => ({ arena_id: arena.id, name: f.name, weight: f.weight, input_type: f.input_type, sort_order: i })));
+    }
+
+    if (season && cps) {
+      const { data: cs } = await supabaseAdmin.from('seasons').insert({ arena_id: arena.id, name: season.name, start_date: season.start_date, end_date: season.end_date || null, format: season.format as SeasonFormat, is_active: true }).select().single();
+      if (cs) {
+        const pids = cps.map(p => p.id);
+        if (season.format === 'single_elimination' || season.format === 'double_elimination') {
+          const bm = generateBracket(pids, season.format);
+          const mi = bm.map(m => ({ season_id: cs.id, arena_id: arena.id, status: 'scheduled' as const, match_weight: 1.0, bracket_round: m.round, bracket_position: m.position }));
+          const { data: cm } = await supabaseAdmin.from('matches').insert(mi).select();
+          if (cm) {
+            const mpi: any[] = [];
+            const fr = cm.filter(m => m.bracket_round === 1);
+            bm.filter(m => m.round === 1).forEach(m => {
+              const match = fr.find(fm => fm.bracket_position === m.position);
+              if (!match) return;
+              if (m.team1Id) mpi.push({ match_id: match.id, participant_id: m.team1Id, team_side: 'team1', elo_before: 1000, elo_after: 1000, elo_change: 0 });
+              if (m.team2Id) mpi.push({ match_id: match.id, participant_id: m.team2Id, team_side: 'team2', elo_before: 1000, elo_after: 1000, elo_change: 0 });
+            });
+            if (mpi.length > 0) await supabaseAdmin.from('match_participants').insert(mpi);
+          }
+        } else if (season.format === 'round_robin') {
+          const rr = generateRoundRobinMatchups(pids);
+          const mi = rr.map((m, i) => ({ season_id: cs.id, arena_id: arena.id, status: 'scheduled' as const, match_weight: 1.0, bracket_round: 1, bracket_position: i + 1 }));
+          const { data: cm } = await supabaseAdmin.from('matches').insert(mi).select();
+          if (cm) {
+            const mpi: any[] = [];
+            cm.forEach((match, i) => { if (rr[i]) { mpi.push({ match_id: match.id, participant_id: rr[i].team1Id, team_side: 'team1', elo_before: 1000, elo_after: 1000, elo_change: 0 }, { match_id: match.id, participant_id: rr[i].team2Id, team_side: 'team2', elo_before: 1000, elo_after: 1000, elo_change: 0 }); } });
+            if (mpi.length > 0) await supabaseAdmin.from('match_participants').insert(mpi);
+          }
+        }
+        await supabaseAdmin.from('elo_history').insert(cps.map(p => ({ participant_id: p.id, season_id: cs.id, elo_value: 1000, change_amount: 0, change_reason: 'manual' as const })));
+      }
+    }
+    return jsonResponse({ arena_id: arena.id, admin_token: arena.admin_token, public_url: `/arena/${arena.id}`, admin_url: `/arena/${arena.id}/admin/${arena.admin_token}` }, 201);
+  } catch (e) { console.error('Arena creation error:', e); return errorResponse('Foul ball! Something went wrong.', 500); }
+}
+ENDOFFILE
+
+cat > 'src/app/api/arenas/[arenaId]/route.ts' << 'ENDOFFILE'
+import { NextRequest } from 'next/server';
+import { supabaseAdmin } from '@/lib/supabase/server';
+import { jsonResponse, errorResponse, requireAdmin } from '@/lib/api/helpers';
+
+export async function GET(request: NextRequest, { params }: { params: { arenaId: string } }) {
+  try {
+    const { data: arena, error } = await supabaseAdmin.from('arenas').select('*').eq('id', params.arenaId).single();
+    if (error || !arena) return errorResponse("This arena doesn't exist.", 404);
+    const [{ data: seasons }, { data: participants }, { data: rf }] = await Promise.all([
+      supabaseAdmin.from('seasons').select('*').eq('arena_id', params.arenaId).order('created_at', { ascending: false }),
+      supabaseAdmin.from('participants').select('*').eq('arena_id', params.arenaId).order('current_elo', { ascending: false }),
+      supabaseAdmin.from('rating_factors').select('*').eq('arena_id', params.arenaId).order('sort_order'),
+    ]);
+    const at = request.headers.get('x-admin-token');
+    const isAdmin = at ? arena.admin_token === at : false;
+    return jsonResponse({ arena: { ...arena, admin_token: isAdmin ? arena.admin_token : undefined }, seasons: seasons || [], participants: participants || [], rating_factors: rf || [], is_admin: isAdmin });
+  } catch { return errorResponse('Something went wrong.', 500); }
+}
+
+export async function PUT(request: NextRequest, { params }: { params: { arenaId: string } }) {
+  const auth = await requireAdmin(request, params.arenaId); if (auth) return auth;
+  const body = await request.json();
+  const allowed = ['name','description','k_factor','provisional_period','elo_decay_enabled','elo_decay_rate','elo_decay_threshold_days','match_value_weighting_enabled'];
+  const ud: any = {}; for (const f of allowed) if (body[f] !== undefined) ud[f] = body[f];
+  const { data, error } = await supabaseAdmin.from('arenas').update(ud).eq('id', params.arenaId).select().single();
+  if (error) return errorResponse('Failed to update', 500);
+  return jsonResponse({ arena: data });
+}
+
+export async function DELETE(request: NextRequest, { params }: { params: { arenaId: string } }) {
+  const auth = await requireAdmin(request, params.arenaId); if (auth) return auth;
+  await supabaseAdmin.from('arenas').delete().eq('id', params.arenaId);
+  return jsonResponse({ message: 'Deleted' });
+}
+ENDOFFILE
+
+cat > 'src/app/api/arenas/[arenaId]/validate-admin/route.ts' << 'ENDOFFILE'
+import { NextRequest } from 'next/server';
+import { supabaseAdmin } from '@/lib/supabase/server';
+import { jsonResponse } from '@/lib/api/helpers';
+
+export async function POST(request: NextRequest, { params }: { params: { arenaId: string } }) {
+  const { admin_token } = await request.json();
+  if (!admin_token) return jsonResponse({ valid: false });
+  const { data } = await supabaseAdmin.from('arenas').select('id').eq('id', params.arenaId).eq('admin_token', admin_token).single();
+  return jsonResponse({ valid: !!data });
+}
+ENDOFFILE
+
+cat > 'src/app/api/arenas/[arenaId]/participants/route.ts' << 'ENDOFFILE'
+import { NextRequest } from 'next/server';
+import { supabaseAdmin } from '@/lib/supabase/server';
+import { jsonResponse, errorResponse, requireAdmin } from '@/lib/api/helpers';
+
+export async function GET(_: NextRequest, { params }: { params: { arenaId: string } }) {
+  const { data } = await supabaseAdmin.from('participants').select('*').eq('arena_id', params.arenaId).order('current_elo', { ascending: false });
+  return jsonResponse(data || []);
+}
+
+export async function POST(request: NextRequest, { params }: { params: { arenaId: string } }) {
+  const auth = await requireAdmin(request, params.arenaId); if (auth) return auth;
+  const { name, type = 'player' } = await request.json();
+  if (!name) return errorResponse('Name required');
+  const { data, error } = await supabaseAdmin.from('participants').insert({ arena_id: params.arenaId, name, type, current_elo: 1000, matches_played: 0, wins: 0, losses: 0, ties: 0 }).select().single();
+  if (error) return errorResponse('Failed', 500);
+  const { data: s } = await supabaseAdmin.from('seasons').select('id').eq('arena_id', params.arenaId).eq('is_active', true).single();
+  if (s) await supabaseAdmin.from('elo_history').insert({ participant_id: data.id, season_id: s.id, elo_value: 1000, change_amount: 0, change_reason: 'manual' });
+  return jsonResponse(data, 201);
+}
+ENDOFFILE
+
+cat > 'src/app/api/arenas/[arenaId]/participants/[participantId]/route.ts' << 'ENDOFFILE'
+import { NextRequest } from 'next/server';
+import { supabaseAdmin } from '@/lib/supabase/server';
+import { jsonResponse, errorResponse, requireAdmin } from '@/lib/api/helpers';
+
+export async function GET(_: NextRequest, { params }: { params: { arenaId: string; participantId: string } }) {
+  const [{ data: p }, { data: eh }, { data: mh }] = await Promise.all([
+    supabaseAdmin.from('participants').select('*').eq('id', params.participantId).single(),
+    supabaseAdmin.from('elo_history').select('*').eq('participant_id', params.participantId).order('created_at', { ascending: true }),
+    supabaseAdmin.from('match_participants').select('*, matches(*)').eq('participant_id', params.participantId).order('id', { ascending: false }),
+  ]);
+  if (!p) return errorResponse('Not found', 404);
+  return jsonResponse({ participant: p, elo_history: eh || [], match_history: mh || [] });
+}
+
+export async function PUT(request: NextRequest, { params }: { params: { arenaId: string; participantId: string } }) {
+  const auth = await requireAdmin(request, params.arenaId); if (auth) return auth;
+  const { name } = await request.json(); if (!name) return errorResponse('Name required');
+  const { data } = await supabaseAdmin.from('participants').update({ name }).eq('id', params.participantId).select().single();
+  return jsonResponse(data);
+}
+
+export async function DELETE(request: NextRequest, { params }: { params: { arenaId: string; participantId: string } }) {
+  const auth = await requireAdmin(request, params.arenaId); if (auth) return auth;
+  await supabaseAdmin.from('participants').delete().eq('id', params.participantId);
+  return jsonResponse({ message: 'Removed' });
+}
+ENDOFFILE
+
+cat > 'src/app/api/arenas/[arenaId]/seasons/route.ts' << 'ENDOFFILE'
+import { NextRequest } from 'next/server';
+import { supabaseAdmin } from '@/lib/supabase/server';
+import { jsonResponse, errorResponse, requireAdmin } from '@/lib/api/helpers';
+
+export async function GET(_: NextRequest, { params }: { params: { arenaId: string } }) {
+  const { data } = await supabaseAdmin.from('seasons').select('*').eq('arena_id', params.arenaId).order('created_at', { ascending: false });
+  return jsonResponse(data || []);
+}
+
+export async function POST(request: NextRequest, { params }: { params: { arenaId: string } }) {
+  const auth = await requireAdmin(request, params.arenaId); if (auth) return auth;
+  const { name, start_date, end_date, format, reset_elo = false } = await request.json();
+  if (!name || !format) return errorResponse('Name and format required');
+  await supabaseAdmin.from('seasons').update({ is_active: false }).eq('arena_id', params.arenaId).eq('is_active', true);
+  const { data: season, error } = await supabaseAdmin.from('seasons').insert({ arena_id: params.arenaId, name, start_date: start_date || new Date().toISOString().split('T')[0], end_date: end_date || null, format, is_active: true }).select().single();
+  if (error || !season) return errorResponse('Failed', 500);
+  const { data: ps } = await supabaseAdmin.from('participants').select('id, current_elo').eq('arena_id', params.arenaId);
+  if (ps) {
+    if (reset_elo) await supabaseAdmin.from('participants').update({ current_elo: 1000, matches_played: 0, wins: 0, losses: 0, ties: 0 }).eq('arena_id', params.arenaId);
+    await supabaseAdmin.from('elo_history').insert(ps.map(p => ({ participant_id: p.id, season_id: season.id, elo_value: reset_elo ? 1000 : p.current_elo, change_amount: 0, change_reason: 'season_reset' as const })));
+  }
+  return jsonResponse(season, 201);
+}
+ENDOFFILE
+
+cat > 'src/app/api/arenas/[arenaId]/seasons/[seasonId]/route.ts' << 'ENDOFFILE'
+import { NextRequest } from 'next/server';
+import { supabaseAdmin } from '@/lib/supabase/server';
+import { jsonResponse, errorResponse, requireAdmin } from '@/lib/api/helpers';
+
+export async function GET(_: NextRequest, { params }: { params: { arenaId: string; seasonId: string } }) {
+  const [{ data: s }, { data: m }] = await Promise.all([
+    supabaseAdmin.from('seasons').select('*').eq('id', params.seasonId).single(),
+    supabaseAdmin.from('matches').select('*, match_participants(*, participants(*))').eq('season_id', params.seasonId).order('match_date', { ascending: false }),
+  ]);
+  if (!s) return errorResponse('Not found', 404);
+  return jsonResponse({ season: s, matches: m || [] });
+}
+
+export async function PUT(request: NextRequest, { params }: { params: { arenaId: string; seasonId: string } }) {
+  const auth = await requireAdmin(request, params.arenaId); if (auth) return auth;
+  const body = await request.json(); const ud: any = {};
+  if (body.name !== undefined) ud.name = body.name;
+  if (body.is_active !== undefined) ud.is_active = body.is_active;
+  const { data } = await supabaseAdmin.from('seasons').update(ud).eq('id', params.seasonId).select().single();
+  return jsonResponse(data);
+}
+ENDOFFILE
+
+cat > 'src/app/api/arenas/[arenaId]/matches/route.ts' << 'ENDOFFILE'
+import { NextRequest } from 'next/server';
+import { supabaseAdmin } from '@/lib/supabase/server';
+import { jsonResponse, errorResponse, requireAdmin } from '@/lib/api/helpers';
+import { calculateStandardElo, calculateIndividualEloInTeam } from '@/lib/elo';
+
+export async function GET(request: NextRequest, { params }: { params: { arenaId: string } }) {
+  const url = new URL(request.url); const sid = url.searchParams.get('season_id');
+  let q = supabaseAdmin.from('matches').select('*, match_participants(*, participants(*))').eq('arena_id', params.arenaId).order('match_date', { ascending: false });
+  if (sid) q = q.eq('season_id', sid);
+  const { data } = await q;
+  return jsonResponse(data || []);
+}
+
+export async function POST(request: NextRequest, { params }: { params: { arenaId: string } }) {
+  const auth = await requireAdmin(request, params.arenaId); if (auth) return auth;
+  const body = await request.json();
+  const { season_id, team1_participant_ids, team2_participant_ids, score_team1, score_team2, match_weight = 1.0, auto_complete = false } = body;
+  if (!season_id || !team1_participant_ids?.length || !team2_participant_ids?.length) return errorResponse('Missing required fields');
+
+  let winner: 'team1'|'team2'|'tie'|null = null, status: 'scheduled'|'completed' = 'scheduled';
+  if (auto_complete && score_team1 !== undefined && score_team2 !== undefined) {
+    status = 'completed';
+    winner = score_team1 > score_team2 ? 'team1' : score_team2 > score_team1 ? 'team2' : 'tie';
+  }
+
+  const { data: match, error: me } = await supabaseAdmin.from('matches').insert({ season_id, arena_id: params.arenaId, status, score_team1: score_team1 ?? null, score_team2: score_team2 ?? null, winner, match_weight }).select().single();
+  if (me || !match) return errorResponse('Failed to create match', 500);
+
+  const allIds = [...team1_participant_ids, ...team2_participant_ids];
+  const { data: pData } = await supabaseAdmin.from('participants').select('*').in('id', allIds);
+  if (!pData) return errorResponse('Failed to fetch participants', 500);
+  const pm = new Map(pData.map(p => [p.id, p]));
+  const mpi: any[] = [];
+
+  if (status === 'completed' && winner) {
+    const { data: arena } = await supabaseAdmin.from('arenas').select('mode, k_factor, provisional_period').eq('id', params.arenaId).single();
+    if (!arena) return errorResponse('Arena not found', 500);
+
+    if (arena.mode === 'team_vs_team') {
+      const avg1 = team1_participant_ids.reduce((s: number, id: string) => s + (pm.get(id)?.current_elo || 1000), 0) / team1_participant_ids.length;
+      const avg2 = team2_participant_ids.reduce((s: number, id: string) => s + (pm.get(id)?.current_elo || 1000), 0) / team2_participant_ids.length;
+      const r = calculateStandardElo(avg1, avg2, winner, arena.k_factor, match_weight, 0, 0, arena.provisional_period);
+      for (const id of team1_participant_ids) { const p = pm.get(id); if(p) mpi.push({ match_id: match.id, participant_id: id, team_side: 'team1', elo_before: p.current_elo, elo_after: p.current_elo + r.change1, elo_change: r.change1 }); }
+      for (const id of team2_participant_ids) { const p = pm.get(id); if(p) mpi.push({ match_id: match.id, participant_id: id, team_side: 'team2', elo_before: p.current_elo, elo_after: p.current_elo + r.change2, elo_change: r.change2 }); }
+    } else if (arena.mode === 'individual_random_teams') {
+      const t1p = team1_participant_ids.map((id: string) => pm.get(id)!);
+      const t2p = team2_participant_ids.map((id: string) => pm.get(id)!);
+      for (const p of t1p) {
+        const r = calculateIndividualEloInTeam({ playerElo: p.current_elo, playerMatchesPlayed: p.matches_played, teammateElos: t1p.filter(x => x.id !== p.id).map(x => x.current_elo), opponentElos: t2p.map(x => x.current_elo), won: winner === 'team1', isTie: winner === 'tie', kFactor: arena.k_factor, matchWeight: match_weight, provisionalPeriod: arena.provisional_period });
+        mpi.push({ match_id: match.id, participant_id: p.id, team_side: 'team1', elo_before: p.current_elo, elo_after: r.newElo, elo_change: r.change });
+      }
+      for (const p of t2p) {
+        const r = calculateIndividualEloInTeam({ playerElo: p.current_elo, playerMatchesPlayed: p.matches_played, teammateElos: t2p.filter(x => x.id !== p.id).map(x => x.current_elo), opponentElos: t1p.map(x => x.current_elo), won: winner === 'team2', isTie: winner === 'tie', kFactor: arena.k_factor, matchWeight: match_weight, provisionalPeriod: arena.provisional_period });
+        mpi.push({ match_id: match.id, participant_id: p.id, team_side: 'team2', elo_before: p.current_elo, elo_after: r.newElo, elo_change: r.change });
+      }
+    }
+
+    if (mpi.length > 0) {
+      await supabaseAdmin.from('match_participants').insert(mpi);
+      for (const mp of mpi) {
+        const p = pm.get(mp.participant_id)!;
+        const isW = (winner==='team1'&&mp.team_side==='team1')||(winner==='team2'&&mp.team_side==='team2');
+        const isL = (winner==='team1'&&mp.team_side==='team2')||(winner==='team2'&&mp.team_side==='team1');
+        const isT = winner === 'tie';
+        await supabaseAdmin.from('participants').update({ current_elo: mp.elo_after, matches_played: p.matches_played + 1, wins: p.wins + (isW?1:0), losses: p.losses + (isL?1:0), ties: p.ties + (isT?1:0) }).eq('id', mp.participant_id);
+        await supabaseAdmin.from('elo_history').insert({ participant_id: mp.participant_id, match_id: match.id, season_id, elo_value: mp.elo_after, change_amount: mp.elo_change, change_reason: 'match' });
+      }
+    }
+  } else {
+    for (const id of team1_participant_ids) { const p = pm.get(id); mpi.push({ match_id: match.id, participant_id: id, team_side: 'team1', elo_before: p?.current_elo||1000, elo_after: p?.current_elo||1000, elo_change: 0 }); }
+    for (const id of team2_participant_ids) { const p = pm.get(id); mpi.push({ match_id: match.id, participant_id: id, team_side: 'team2', elo_before: p?.current_elo||1000, elo_after: p?.current_elo||1000, elo_change: 0 }); }
+    await supabaseAdmin.from('match_participants').insert(mpi);
+  }
+
+  const { data: full } = await supabaseAdmin.from('matches').select('*, match_participants(*, participants(*))').eq('id', match.id).single();
+  return jsonResponse(full, 201);
+}
+ENDOFFILE
+
+cat > 'src/app/api/arenas/[arenaId]/matches/[matchId]/route.ts' << 'ENDOFFILE'
+import { NextRequest } from 'next/server';
+import { supabaseAdmin } from '@/lib/supabase/server';
+import { jsonResponse, errorResponse, requireAdmin } from '@/lib/api/helpers';
+
+export async function GET(_: NextRequest, { params }: { params: { arenaId: string; matchId: string } }) {
+  const { data } = await supabaseAdmin.from('matches').select('*, match_participants(*, participants(*))').eq('id', params.matchId).single();
+  if (!data) return errorResponse('Not found', 404);
+  return jsonResponse(data);
+}
+
+export async function DELETE(request: NextRequest, { params }: { params: { arenaId: string; matchId: string } }) {
+  const auth = await requireAdmin(request, params.arenaId); if (auth) return auth;
+  const { data: match } = await supabaseAdmin.from('matches').select('*, match_participants(*)').eq('id', params.matchId).single();
+  if (match && match.status === 'completed') {
+    for (const mp of match.match_participants || []) {
+      const { data: p } = await supabaseAdmin.from('participants').select('*').eq('id', mp.participant_id).single();
+      if (p) {
+        const isW = (match.winner==='team1'&&mp.team_side==='team1')||(match.winner==='team2'&&mp.team_side==='team2');
+        const isL = (match.winner==='team1'&&mp.team_side==='team2')||(match.winner==='team2'&&mp.team_side==='team1');
+        const isT = match.winner === 'tie';
+        await supabaseAdmin.from('participants').update({ current_elo: p.current_elo - mp.elo_change, matches_played: Math.max(0, p.matches_played-1), wins: Math.max(0, p.wins-(isW?1:0)), losses: Math.max(0, p.losses-(isL?1:0)), ties: Math.max(0, p.ties-(isT?1:0)) }).eq('id', mp.participant_id);
+      }
+    }
+  }
+  await supabaseAdmin.from('matches').delete().eq('id', params.matchId);
+  return jsonResponse({ message: 'Deleted' });
+}
+ENDOFFILE
+
+cat > 'src/app/api/arenas/[arenaId]/factors/route.ts' << 'ENDOFFILE'
+import { NextRequest } from 'next/server';
+import { jsonResponse, errorResponse, requireAdmin } from '@/lib/api/helpers';
+
+export async function POST(request: NextRequest, { params }: { params: { arenaId: string } }) {
+  const auth = await requireAdmin(request, params.arenaId); if (auth) return auth;
+  return jsonResponse({ message: 'Factor entries endpoint - implement as needed' });
+}
+ENDOFFILE
+
+# ============================================
+# DONE!
+# ============================================
+echo ""
+echo "==========================================="
+echo "🏀 Ball Don't Lie — Project created!"
+echo "==========================================="
+echo ""
+echo "Next steps:"
+echo ""
+echo "  1. cd $PROJECT"
+echo "  2. Edit .env.local with your Supabase credentials"
+echo "  3. Run the SQL migration in Supabase SQL Editor"
+echo "  4. npm install"
+echo "  5. npm run dev"
+echo "  6. Open http://localhost:3000"
+echo ""
+echo "🏖️  Enjoy the beach vibes!"

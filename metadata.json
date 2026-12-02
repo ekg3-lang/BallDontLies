@@ -1,0 +1,6 @@
+{
+  "name": "Ball Don't Lie",
+  "description": "Create competitive arenas with ELO ratings for sports, games, academics, or anything you want ranked.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
